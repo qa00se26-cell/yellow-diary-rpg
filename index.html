@@ -3705,8 +3705,8 @@ Write.norm = t => String(t || '').replace(/[\s\-·:,.!?'"“”‘’()\[\]{}<>~
 Write.isReview = b => D.events.some(e => e.category === '서평단' && Write.norm(e.title).includes(Write.norm(b.title)) && Write.norm(b.title).length > 1);
 Write.tags = b => {
   const s = SET().reading; const w = b.write || {}; const t = w.tags || {};
-  const a0 = Write.norm(String(b.author || '').split(/[,·&/]/)[0].replace(/\(.*?\)|지음|옮김|글|그림/g, '')); /* #책제목_작가명 */
-  const auto = [Write.norm(b.title), ...(b.title && a0 ? [Write.norm(b.title) + '_' + a0] : []), ...(b.author || '').split(/[,·&/]/).map(a => Write.norm(a.replace(/\(.*?\)|지음|옮김|글|그림/g, ''))), Write.norm(b.publisher), ...(Write.isReview(b) ? ['서평단', '도서제공'] : []), ...(b.genre ? b.genre.split('/').map(Write.norm) : [])].filter(x => x && x.length > 1);
+  const aus = String(b.author || '').split(/[,·&/]/).map(a => Write.norm(a.replace(/\(.*?\)|지음|옮김|글|그림/g, ''))).filter(Boolean); /* #책제목_작가명 (작가마다) */
+  const auto = [Write.norm(b.title), ...(b.title ? aus.map(a => Write.norm(b.title) + '_' + a) : []), ...(b.author || '').split(/[,·&/]/).map(a => Write.norm(a.replace(/\(.*?\)|지음|옮김|글|그림/g, ''))), Write.norm(b.publisher), ...(Write.isReview(b) ? ['서평단', '도서제공'] : []), ...(b.genre ? b.genre.split('/').map(Write.norm) : [])].filter(x => x && x.length > 1);
   const base = (s.hashtags || []).map(x => x.replace(/^#/, ''));
   const extra = String(t.extra || '').split(/[\s,#]+/).filter(Boolean);
   const all = [...new Set([...auto.map(x => ['auto', x]), ...base.map(x => ['base', x]), ...extra.map(x => ['extra', x])].map(JSON.stringify))].map(JSON.parse);
