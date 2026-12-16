@@ -4038,17 +4038,24 @@ Write.tags = b => {
 /* 진의 서평 모양: 이모지 + 한 칸 + 내용, 둘째 줄부터는 세 칸 들여쓰기 */
 Write.line = (emo, v) => { const L = String(v || '').replace(/\s+$/, '').split('\n'); return emo + ' ' + L[0].trim() + (L.length > 1 ? '\n' + L.slice(1).map(x => x.trim()).join('\n') : ''); };
 Write.text = b => {
-  const w = b.write || {}; const out = [];
-  const per = [b.start, b.finish].filter(Boolean).map(d => d.replace(/-/g, '.'));
-  if (w.period !== false && per.length) out.push('📆 ' + (per.length === 2 ? per.join(' - ') : per[0]));
-  out.push(`📚 ${b.title}${b.author ? ' - ' + b.author : ''}` + (b.publisher ? `\n📄 ${b.publisher}` : ''));
-  Write.lists(w);
-  for (const [k, l] of Write.SECS) { const emo = l.split(' ')[0];
-    if (Write.LISTS[k]) { const xs = (w[Write.LISTS[k]] || []).filter(x => String(x.text || '').trim()); if (xs.length) out.push(xs.map(x => Write.line(emo, String(x.text).trim() + (String(x.page || '').trim() ? ` (p.${String(x.page).trim()})` : ''))).join('\n')); continue; }
-    const v = String(w[k] || '').trim(); if (v) out.push(Write.line(emo, v)); }
-  return out.join('\n\n');
+  const w = Write.lists(b.write || {}); const per = [b.start, b.finish].filter(Boolean).map(d => d.replace(/-/g, '.'));
+  const sec = k => { const emo = Write.SECS.find(x => x[0] === k)[1].split(' ')[0];
+    if (Write.LISTS[k]) { const xs = (w[Write.LISTS[k]] || []).filter(x => String(x.text || '').trim()); return xs.map(x => Write.line(emo, String(x.text).trim() + (String(x.page || '').trim() ? ` (p.${String(x.page).trim()})` : ''))).join('\n'); }
+    const v = String(w[k] || '').trim(); return v ? Write.line(emo, v) : ''; };
+  const period = w.period !== false && per.length ? '📆 ' + (per.length === 2 ? per.join(' - ') : per[0]) : '';
+  const pub = b.publisher ? '📄 ' + b.publisher : '';
+  /* 진의 서평 순서: 책·한줄평 → 기간·출판사·계기 → 좋았던 문장 → 감상 */
+  const groups = [
+    [`📚 ${b.title}${b.author ? ' - ' + b.author : ''}`, sec('oneline')],
+    [period, pub, sec('reason')],
+    [sec('quotes'), sec('copy')],
+    [sec('think'), sec('act')]];
+  return groups.map(g => g.filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
 };
-Write.tagText = b => Write.tags(b).filter(t => t.on).slice(0, 30).map(t => '#' + t.tag).join(' ');
+/* 해시태그는 #제목 #저자 #출판사 3개만 (꺼 둔 건 빼요) */
+Write.core = b => { const aus = String(b.author || '').split(/[,·&/]/).map(a => Write.norm(a.replace(/\(.*?\)|지음|옮김|글|그림/g, ''))).filter(Boolean);
+  return [Write.norm(b.title), aus[0], Write.norm(b.publisher)].filter(x => x && x.length > 1); };
+Write.tagText = b => { const off = (b.write?.tags?.off) || []; return [...new Set(Write.core(b))].filter(x => !off.includes(x)).map(x => '#' + x).join(' '); };
 Write.copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg || '복사했어요'); } catch { const ta = h('textarea', { value: txt, style: { position: 'fixed', opacity: 0 } }); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(msg || '복사했어요'); } };
 Pages['reading/write'] = el => {
   const redraw = () => { el.replaceChildren(); Pages['reading/write'](el); };
@@ -4063,7 +4070,7 @@ Pages['reading/write'] = el => {
   const tagBox = h('div');
   const drawTags = () => { const T = Write.tags(b); const on = T.filter(t => t.on).length;
     tagBox.replaceChildren(h('div', { class: 'row', style: { gap: '6px' } }, T.map(t => h('span', { class: 'chip click' + (t.on ? ' on' : '') + ' tag-' + t.kind, title: t.kind === 'auto' ? '책 정보에서 자동' : t.kind === 'base' ? '설정의 기본 해시태그' : '직접 추가', onclick: () => { const off = new Set(w.tags.off); off.has(t.tag) ? off.delete(t.tag) : off.add(t.tag); w.tags.off = [...off]; Store.save('books'); drawTags(); } }, '#' + t.tag))),
-      h('div', { class: 'tiny muted mt' }, `${on}개 선택${on > 30 ? ' · 인스타는 30개까지만 들어가요 (앞의 30개만 복사돼요)' : ''} · 누르면 빼거나 다시 넣어요`),
+      h('div', { class: 'tiny muted mt' }, '복사에는 제목·저자·출판사 3개만 들어가요 · 누르면 빼거나 다시 넣어요'),
       h('pre', { class: 'write-prev mt' }, Write.tagText(b) || '선택한 해시태그가 없어요')); };
   drawTags();
   const field = (k, label, ph) => h('label', { class: 'field' }, h('span', null, label), h('textarea', { class: 'input', rows: k === 'quotes' || k === 'think' ? 4 : 2, placeholder: ph, value: w[k] || '', oninput: e => { w[k] = e.target.value; save(); } }));
