@@ -5337,18 +5337,24 @@ Pages['reading/library'] = el => {
   const dueBack = b => { b.loan.state = 'back'; b.loan.back = today(); };
   const dueView = () => {
     if (!out.length) return empty('지금 빌린 책이 없어요', '⏰');
-    const allOn = out.every(b => dueSel.has(b.id));
+    /* 목록에 넣을 책: loan.dueIn === false 면 뺀 책 (기본은 전부 넣어 둬요) */
+    const inList = out.filter(b => b.loan.dueIn !== false), hidden = out.filter(b => b.loan.dueIn === false);
+    const setIn = (b, v) => { b.loan.dueIn = v; for (const id of [...dueSel]) if (id === b.id && !v) dueSel.delete(id); Store.save('books'); redraw(); };
+    const allOn = inList.length && inList.every(b => dueSel.has(b.id));
     const bar = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
-      h('button', { class: 'btn sm', onclick: () => { if (allOn) dueSel.clear(); else out.forEach(b => dueSel.add(b.id)); redraw(); } }, allOn ? '전체 해제' : '전체 선택'),
+      h('button', { class: 'btn sm', disabled: !inList.length, onclick: () => { if (allOn) inList.forEach(b => dueSel.delete(b.id)); else inList.forEach(b => dueSel.add(b.id)); redraw(); } }, allOn ? '전체 해제' : '전체 선택'),
       h('span', { class: 'small muted grow' }, dueSel.size ? `${dueSel.size}권 선택` : '반납할 책에 체크하세요 (전자책도 여기서 체크)'),
-      h('button', { class: 'btn sm primary', disabled: !dueSel.size, onclick: async () => { const xs = out.filter(b => dueSel.has(b.id)); if (!xs.length) return; if (!await confirmBox(`${xs.length}권을 반납 처리할까요?`, { ok: '📗 반납' })) return; xs.forEach(dueBack); dueSel.clear(); Store.save('books'); toast(`📗 ${xs.length}권 반납했어요`); redraw(); } }, `📗 선택 ${dueSel.size}권 반납`));
-    const rows = out.map(b => { const n = Loan.left(b); const ebook = b.platform === '전자도서관' || b.loan?.lib === '전자도서관';
-      return h('label', { class: 'li ln-row' + (n < 0 ? ' late' : n <= 3 ? ' near' : ''), style: { alignItems: 'center', cursor: 'pointer' } },
-        h('input', { type: 'checkbox', checked: dueSel.has(b.id), style: { width: '18px', height: '18px', flex: 'none' }, onchange: e => { if (e.target.checked) dueSel.add(b.id); else dueSel.delete(b.id); redraw(); } }),
+      h('button', { class: 'btn sm primary', disabled: !dueSel.size, onclick: async () => { const xs = inList.filter(b => dueSel.has(b.id)); if (!xs.length) return; if (!await confirmBox(`${xs.length}권을 반납 처리할까요?`, { ok: '📗 반납' })) return; xs.forEach(dueBack); dueSel.clear(); Store.save('books'); toast(`📗 ${xs.length}권 반납했어요`); redraw(); } }, `📗 선택 ${dueSel.size}권 반납`));
+    const rows = inList.map(b => { const n = Loan.left(b); const ebook = b.platform === '전자도서관' || b.loan?.lib === '전자도서관';
+      return h('div', { class: 'li ln-row' + (n < 0 ? ' late' : n <= 3 ? ' near' : ''), style: { alignItems: 'center' } },
+        h('input', { type: 'checkbox', checked: dueSel.has(b.id), style: { width: '18px', height: '18px', flex: 'none', cursor: 'pointer' }, onchange: e => { if (e.target.checked) dueSel.add(b.id); else dueSel.delete(b.id); redraw(); } }),
         h('div', { class: 'grow', style: { minWidth: 0 } }, h('b', null, b.title), h('div', { class: 'tiny muted' }, [ebook ? '📱 전자책' : (b.loan?.lib || '도서관'), `반납일 ${fmtD(b.loan.due)}`].join(' · '))),
-        h('b', { class: 'ln-dday' }, Loan.dl(n)));
+        h('b', { class: 'ln-dday' }, Loan.dl(n)),
+        h('button', { class: 'btn sm ghost', title: '반납 예정 목록에서 빼요 (반납은 안 해요)', onclick: () => setIn(b, false) }, '목록에서 빼기'));
     });
-    return h('div', { class: 'stack' }, bar, h('div', { class: 'list' }, rows));
+    const hid = hidden.length ? h('div', { class: 'stack mt' }, h('div', { class: 'card-label' }, `📌 목록에서 뺀 책 ${hidden.length}권`),
+      h('div', { class: 'list' }, hidden.map(b => h('div', { class: 'li', style: { alignItems: 'center' } }, h('div', { class: 'grow', style: { minWidth: 0 } }, h('b', { class: 'small' }, b.title), h('div', { class: 'tiny muted' }, `반납일 ${fmtD(b.loan.due)}`)), h('button', { class: 'btn sm', onclick: () => setIn(b, true) }, '＋ 다시 넣기'))))) : null;
+    return h('div', { class: 'stack' }, bar, inList.length ? h('div', { class: 'list' }, rows) : h('div', { class: 'tiny muted' }, '반납 예정 목록에 넣은 책이 없어요. 아래에서 다시 넣을 수 있어요.'), hid);
   };
 
   el.append(pageHead('🏛️ 도서관', '빌린 책 반납일과 빌릴 책을 한눈에', [h('button', { class: 'btn', title: '도서관 홈페이지에서 받은 대출이력·대출조회 엑셀', onclick: Loan.import }, '📥 대출 파일'), h('button', { class: 'btn' + (Loan.sel ? ' primary' : ''), onclick: () => { Loan.sel = Loan.sel ? null : new Set(); redraw(); } }, Loan.sel ? '✓ 선택 끝' : '☑️ 골라서 수정'), h('button', { class: 'btn', onclick: () => Loan.pick('🔖 대여 예정 책 고르기', b => Loan.edit(b, 'want', redraw)) }, '+ 대여 예정'), h('button', { class: 'btn primary', onclick: () => Loan.pick('📕 빌린 책 고르기', b => Loan.edit(b, 'out', redraw)) }, '+ 빌린 책')]),
