@@ -12398,14 +12398,26 @@ Reading.todayStart = () => { try { return Reading.startSoon().todayS.map(r => r.
 
 /* 🎯 하루 목표 쪽수 = 📋 이달에 읽을 책 + 읽는 중인 책의 오늘 몫 합 (계획 순서·10권 자리와 상관없이 흔들리지 않게)
    책마다 남은 쪽 ÷ 남은 날 · 남은 날은 그 책 마감(서평·반납, 리뷰 쓸 시간 뺌) → 직접 정한 완독 예정일 → 이번 달 말 순서로 · 읽는 요일만 셈 */
-DayPages.goalCalc = () => { const T = today(), MC = Reading.MONTH_CAT; const mEnd = addDays(addMonths(T.slice(0, 7) + '-01', 1), -1); const DL = new Map(); try { for (const x of Reading.deadlines()) if (x.b && (!DL.has(x.b.id) || x.readBy < DL.get(x.b.id).readBy)) DL.set(x.b.id, x); } catch { }
-  const xs = D.books.filter(b => (b.status === '읽는 중' || ((b.shelfCats || []).includes(MC) && !['완독', '중단'].includes(b.status))) && !Reading.notRecv?.(b));
-  const parts = {}; let tot = 0, nR = 0, nM = 0;
-  for (const b of xs) { const all = num(b.total); if (!all || !Reading.isRD(b, T)) continue; const base = b.readDay?.date === T ? num(b.readDay.from) : num(b.page); if (all <= base) continue;
-    let n; if (b.todayGoal?.date === T && num(b.todayGoal.page) > base) n = num(b.todayGoal.page) - base;
-    else { const dl = DL.get(b.id); const own = b.goalDate && !b.planAuto ? b.goalDate : ''; let end = dl?.readBy || own || mEnd; if (end < T) end = T; n = Math.ceil((all - base) / Reading.rdCount(b, T, end)); }
-    if (n > 0) { parts[b.id] = n; tot += n; b.status === '읽는 중' ? nR++ : nM++; } }
-  if (!tot) return null; return { n: tot, parts, src: `읽는 중 ${nR}권` + (nM ? ` + 📋 이달에 읽을 책 ${nM}권` : '') + ' 오늘 몫 합 (마감 있는 책은 마감까지, 나머지는 이달 말까지 나눠서)' }; };
+DayPages.goalCalc = () => {
+  /* 하루 목표 = (이달에 읽을 책 + 읽는 중인 책)의 남은 쪽 합 ÷ 이달 남은 날 (이달 말까지 다 끝내려면 하루 몇 쪽)
+     반납한 책은 빼요 · 날짜별 마감은 안 봐요 */
+  const T = today(), MC = Reading.MONTH_CAT;
+  const mEnd = addDays(addMonths(T.slice(0, 7) + '-01', 1), -1);
+  const daysLeft = Math.max(1, Math.round((parseD(mEnd) - parseD(T)) / 864e5) + 1);
+  const xs = D.books.filter(b => (b.status === '읽는 중' || ((b.shelfCats || []).includes(MC) && !['완독', '중단'].includes(b.status)))
+    && b.loan?.state !== 'back' && !Reading.notRecv?.(b));
+  const parts = {}; let tot = 0, left = 0, nR = 0, nM = 0;
+  for (const b of xs) {
+    const all = num(b.total); if (!all) continue;
+    const base = b.readDay?.date === T ? num(b.readDay.from) : num(b.page);
+    const rem = all - base; if (rem <= 0) continue;
+    left += rem;
+    let n = b.todayGoal?.date === T && num(b.todayGoal.page) > base ? num(b.todayGoal.page) - base : Math.max(1, Math.round(rem / daysLeft));
+    if (n > 0) { parts[b.id] = n; tot += n; b.status === '읽는 중' ? nR++ : nM++; }
+  }
+  if (!tot) return null;
+  return { n: tot, parts, src: `남은 ${fmtN(left)}쪽 ÷ 이달 남은 ${daysLeft}일 (읽는 중 ${nR}권 + 📋 이달에 읽을 책 ${nM}권)` };
+};
 /* 독서 계획 화면의 「오늘 읽을 것」 쪽수도 오늘 목표와 같은 숫자로 */
 { const AP = Reading.autoPlan; Reading.autoPlan = o => { const rows = AP(o); try { const T = today(); DayPages.goal(); const S = SET().reading.dayGoalSnap; const PT = S?.date === T ? S.parts || {} : {};
   for (const r of rows) { if (!r.today || PT[r.b.id] == null) continue; const all = num(r.b.total); r.to = all ? Math.min(all, r.from + num(PT[r.b.id])) : r.to; } } catch (e) { console.warn(e); } return rows; }; }
