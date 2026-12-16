@@ -5332,11 +5332,30 @@ Pages['reading/library'] = el => {
     h('div', { class: 'row', style: { gap: '4px' } }, h('button', { class: 'btn sm primary', onclick: () => Loan.edit(b, 'out', redraw) }, '📕 빌렸어요'), h('button', { class: 'btn sm ghost', onclick: () => Loan.edit(b, 'want', redraw) }, '✏️')));
   const backRow = b => h('div', { class: 'li ln-row' }, chk(b), cover(b), h('div', { class: 'grow', style: { minWidth: 0 } }, h('b', null, b.title), sub(b), h('div', { class: 'tiny muted' }, `${fmtD(b.loan.from)} ~ ${fmtD(b.loan.back)} 반납`)),
     h('div', { class: 'row', style: { gap: '4px' } }, h('button', { class: 'btn sm ghost', title: '빌린 날·반납한 날 고치기', onclick: () => Loan.dateBox([b], [['from', '빌린 날'], ['back', '반납한 날']], () => { Store.save('books'); toast('📅 날짜를 고쳤어요'); redraw(); }, { keepNote: false, init: b.loan }) }, '✏️ 날짜'), h('button', { class: 'btn sm ghost', onclick: () => Loan.edit(b, 'out', redraw) }, '다시 빌림')));
+  /* ⏰ 반납 예정: 빌린 책 전부(전자책 포함)를 반납일 순으로 · 체크한 책만 한꺼번에 반납 */
+  const dueSel = NV.dueSel ||= new Set();
+  const dueBack = b => { b.loan.state = 'back'; b.loan.back = today(); };
+  const dueView = () => {
+    if (!out.length) return empty('지금 빌린 책이 없어요', '⏰');
+    const allOn = out.every(b => dueSel.has(b.id));
+    const bar = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
+      h('button', { class: 'btn sm', onclick: () => { if (allOn) dueSel.clear(); else out.forEach(b => dueSel.add(b.id)); redraw(); } }, allOn ? '전체 해제' : '전체 선택'),
+      h('span', { class: 'small muted grow' }, dueSel.size ? `${dueSel.size}권 선택` : '반납할 책에 체크하세요 (전자책도 여기서 체크)'),
+      h('button', { class: 'btn sm primary', disabled: !dueSel.size, onclick: async () => { const xs = out.filter(b => dueSel.has(b.id)); if (!xs.length) return; if (!await confirmBox(`${xs.length}권을 반납 처리할까요?`, { ok: '📗 반납' })) return; xs.forEach(dueBack); dueSel.clear(); Store.save('books'); toast(`📗 ${xs.length}권 반납했어요`); redraw(); } }, `📗 선택 ${dueSel.size}권 반납`));
+    const rows = out.map(b => { const n = Loan.left(b); const ebook = b.platform === '전자도서관' || b.loan?.lib === '전자도서관';
+      return h('label', { class: 'li ln-row' + (n < 0 ? ' late' : n <= 3 ? ' near' : ''), style: { alignItems: 'center', cursor: 'pointer' } },
+        h('input', { type: 'checkbox', checked: dueSel.has(b.id), style: { width: '18px', height: '18px', flex: 'none' }, onchange: e => { if (e.target.checked) dueSel.add(b.id); else dueSel.delete(b.id); redraw(); } }),
+        h('div', { class: 'grow', style: { minWidth: 0 } }, h('b', null, b.title), h('div', { class: 'tiny muted' }, [ebook ? '📱 전자책' : (b.loan?.lib || '도서관'), `반납일 ${fmtD(b.loan.due)}`].join(' · '))),
+        h('b', { class: 'ln-dday' }, Loan.dl(n)));
+    });
+    return h('div', { class: 'stack' }, bar, h('div', { class: 'list' }, rows));
+  };
+
   el.append(pageHead('🏛️ 도서관', '빌린 책 반납일과 빌릴 책을 한눈에', [h('button', { class: 'btn', title: '도서관 홈페이지에서 받은 대출이력·대출조회 엑셀', onclick: Loan.import }, '📥 대출 파일'), h('button', { class: 'btn' + (Loan.sel ? ' primary' : ''), onclick: () => { Loan.sel = Loan.sel ? null : new Set(); redraw(); } }, Loan.sel ? '✓ 선택 끝' : '☑️ 골라서 수정'), h('button', { class: 'btn', onclick: () => Loan.pick('🔖 대여 예정 책 고르기', b => Loan.edit(b, 'want', redraw)) }, '+ 대여 예정'), h('button', { class: 'btn primary', onclick: () => Loan.pick('📕 빌린 책 고르기', b => Loan.edit(b, 'out', redraw)) }, '+ 빌린 책')]),
     h('div', { class: 'mb' }, Loan.libChips()), h('div', { class: 'grid g4 keep2 mb' }, kpi('빌린 책', out.length + '권', out[0] ? `가장 빠른 반납 ${Loan.dl(Loan.left(out[0]))}` : '없어요'), kpi('3일 안에 반납', near + '권', near ? '잊지 마세요!' : '여유 있어요'), kpi('반납일 지남', late + '권', late ? '연체 중 ⚠️' : '없어요 👍'), kpi('대여 예정', want.length + '권', '빌릴 책')),
-    h('div', { class: 'rv-tabs mb' }, [['out', `📕 빌린 책 ${out.length}`], ['want', `🔖 대여 예정 ${want.length}`], ['back', `📗 반납한 책 ${back.length}`]].map(([k, l]) => h('button', { class: 'chip click' + (tab === k ? ' on' : ''), onclick: () => { NV.loanTab = k; if (Loan.sel) Loan.sel.clear(); redraw(); } }, l))),
+    h('div', { class: 'rv-tabs mb' }, [['out', `📕 빌린 책 ${out.length}`], ['due', `⏰ 반납 예정 ${out.length}`], ['want', `🔖 대여 예정 ${want.length}`], ['back', `📗 반납한 책 ${back.length}`]].map(([k, l]) => h('button', { class: 'chip click' + (tab === k ? ' on' : ''), onclick: () => { NV.loanTab = k; if (Loan.sel) Loan.sel.clear(); redraw(); } }, l))),
     Loan.bulkBar(tab, tab === 'out' ? out : tab === 'want' ? want : back, redraw),
-    card(null, null, tab === 'out' ? (out.length ? h('div', { class: 'list' }, out.map(outRow)) : empty('빌린 책이 없어요. + 빌린 책으로 넣어 보세요', '📕'))
+    card(null, null, tab === 'due' ? dueView() : tab === 'out' ? (out.length ? h('div', { class: 'list' }, out.map(outRow)) : empty('빌린 책이 없어요. + 빌린 책으로 넣어 보세요', '📕'))
       : tab === 'want' ? (want.length ? h('div', { class: 'stack' },
           h('div', { class: 'ln-basket' }, h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, h('b', { class: 'grow' }, `🧺 이번에 빌릴 책 ${basket.length}권`),
               Loan.libChips(per),
