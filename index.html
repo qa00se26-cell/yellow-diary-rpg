@@ -3119,6 +3119,21 @@ Studio.T = { report: {}, receipt: {}, single: {}, post: {} };
 /* 내 결산 (인스타에 쓰시던 양식) */
 /* 표지 모자이크 */
 /* 숫자 카드 */
+/* 티켓 외곽: 양옆 반원 홈을 테두리 경로 안에 넣어서 한 번에 그림 (겹치는 선 없음) */
+Studio.notchFrame = (x, P, X, Y, W, H, ct, yN) => {
+  const FR = '#b48a4d';
+  const path = (d) => {
+    const c = ct + d * (Math.SQRT2 - 1), r = d === 0 ? 27 : 39, t = Math.acos(d / r);
+    const sy = r * Math.sin(t);
+    x.beginPath();
+    x.moveTo(X + c, Y + d); x.lineTo(X + W - c, Y + d); x.lineTo(X + W - d, Y + c);
+    x.lineTo(X + W - d, yN - sy); x.arc(X + W, yN, r, Math.PI + t, Math.PI - t, true); x.lineTo(X + W - d, Y + H - c);
+    x.lineTo(X + W - c, Y + H - d); x.lineTo(X + c, Y + H - d); x.lineTo(X + d, Y + H - c);
+    x.lineTo(X + d, yN + sy); x.arc(X, yN, r, t, -t, true); x.lineTo(X + d, Y + c); x.closePath();
+  };
+  path(0); x.fillStyle = P.paper; x.fill(); x.strokeStyle = FR; x.lineWidth = 2; x.stroke();
+  path(12); x.strokeStyle = FR; x.lineWidth = 2; x.stroke();
+};
 Studio.T.report.stats = {
   name: '숫자로 보는 결산', desc: '월간 장르별 권수 · 총 권수 (주신 디자인)',
   async render(o) {
@@ -3129,10 +3144,8 @@ Studio.T.report.stats = {
     const X = 210, Y = 72, W = 660, H = 1151, ct = 46, yN = 1006;
     const c2 = (d) => ct + d * (Math.SQRT2 - 1);
     const poly = (d) => { const k = c2(d); x.beginPath(); x.moveTo(X + k, Y + d); x.lineTo(X + W - k, Y + d); x.lineTo(X + W - d, Y + k); x.lineTo(X + W - d, Y + H - k); x.lineTo(X + W - k, Y + H - d); x.lineTo(X + k, Y + H - d); x.lineTo(X + d, Y + H - k); x.lineTo(X + d, Y + k); x.closePath(); };
-    poly(0); x.fillStyle = P.paper; x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
-    poly(12); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
-    [[X, yN, -Math.PI / 2, Math.PI / 2], [X + W, yN, Math.PI / 2, Math.PI * 1.5]].forEach(([cx, cy, a0, a1]) => { x.save(); x.beginPath(); x.rect(X + 2, Y, W - 4, H); x.clip(); x.fillStyle = P.paper; x.beginPath(); x.arc(cx, cy, 39, 0, 7); x.fill(); x.restore(); x.fillStyle = P.bg; x.beginPath(); x.arc(cx, cy, 27, 0, 7); x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 27, a0, a1); x.stroke(); x.beginPath(); x.arc(cx, cy, 39, ...(cx > X ? [Math.PI - Math.acos(12 / 39), Math.PI + Math.acos(12 / 39)] : [-Math.acos(12 / 39), Math.acos(12 / 39)])); x.stroke(); });
-    x.save(); x.setLineDash([10, 10]); x.strokeStyle = '#97652f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 35, yN); x.lineTo(X + W - 35, yN); x.stroke(); x.restore();
+    Studio.notchFrame(x, P, X, Y, W, H, ct, yN);
+    x.save(); x.setLineDash([10, 10]); x.strokeStyle = '#97652f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 40, yN); x.lineTo(X + W - 40, yN); x.stroke(); x.restore();
     /* 맨 위: 연도 · 제목 */
     const year = String((o.r?.dot || '').slice(0, 4) || new Date().getFullYear());
     S.text(x, year, 540, 159, { size: 44, color: P.ink, align: 'center', weight: 700 });
@@ -3300,12 +3313,9 @@ Studio.T.single.ticket = {
     const X = 210, Y = 72, W = 660, H = 1151, ct = 46, yN = 1006;
     const poly = (d) => { const c2 = ct + d * (Math.SQRT2 - 1); x.beginPath(); x.moveTo(X + c2, Y + d); x.lineTo(X + W - c2, Y + d); x.lineTo(X + W - d, Y + c2); x.lineTo(X + W - d, Y + H - c2); x.lineTo(X + W - c2, Y + H - d); x.lineTo(X + c2, Y + H - d); x.lineTo(X + d, Y + H - c2); x.lineTo(X + d, Y + c2); x.closePath(); };
     /* 이중 테두리 */
-    poly(0); x.fillStyle = P.paper; x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
-    poly(12); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
-    /* 양옆 반원 홈 (티켓 자르는 자리) */
-    [[X, yN, -Math.PI / 2, Math.PI / 2], [X + W, yN, Math.PI / 2, Math.PI * 1.5]].forEach(([cx, cy, a0, a1]) => { x.save(); x.beginPath(); x.rect(X + 2, Y, W - 4, H); x.clip(); x.fillStyle = P.paper; x.beginPath(); x.arc(cx, cy, 39, 0, 7); x.fill(); x.restore(); x.fillStyle = P.bg; x.beginPath(); x.arc(cx, cy, 27, 0, 7); x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 27, a0, a1); x.stroke(); x.beginPath(); x.arc(cx, cy, 39, ...(cx > X ? [Math.PI - Math.acos(12 / 39), Math.PI + Math.acos(12 / 39)] : [-Math.acos(12 / 39), Math.acos(12 / 39)])); x.stroke(); });
+    Studio.notchFrame(x, P, X, Y, W, H, ct, yN);
     /* 점선 */
-    x.save(); x.setLineDash([10, 10]); x.strokeStyle = '#97652f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 35, yN); x.lineTo(X + W - 35, yN); x.stroke(); x.restore();
+    x.save(); x.setLineDash([10, 10]); x.strokeStyle = '#97652f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 40, yN); x.lineTo(X + W - 40, yN); x.stroke(); x.restore();
     /* 맨 위 연도 (앞뒤 짧은 줄) */
     const top = Studio.hd(o, yr);
     S.text(x, top, 540, 159, { size: 44, color: P.ink, align: 'center', weight: 700, maxW: W - 200, maxLines: 1 });
