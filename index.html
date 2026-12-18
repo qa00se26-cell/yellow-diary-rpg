@@ -12616,7 +12616,29 @@ Backup.healthCheck = async () => { toast('기록을 살펴보는 중이에요…
 /* =========================================================
    17. 시작
    ========================================================= */
-App.start().catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
+/* 📮 12월 서평단·서포터즈 발표 일정 (한 번만 넣어요 · 나중에 지우면 다시 안 생겨요) */
+const RV_SEED = () => {
+  const R = SET().reading; if (R.rvSeedV1) return;
+  const items = [
+    ['2026-12-21', '이상한 몸들의 사정', '텍스티'], ['2026-12-21', '월든에서 건져 올린 삶의 문장들', '리프레시'],
+    ['2026-12-21', '단단한 내가 되어가는 시간', '리프레시'], ['2026-12-21', '삶은 해석이다', '사유와공감'],
+    ['2026-12-21', '일단 하자! 기록', '비제이퍼블릭'], ['2026-12-21', '약이 듣지 않는 세계', '갈매나무'],
+    ['2026-12-21', '단 하나의 사과', '허블'], ['2026-12-21', '혜수, 해수 6-불가사리', '산지니'],
+    ['2026-12-22', '그들이 탈 수 있는 택시는 왜 없을까', '현암사'], ['2026-12-22', '부처의 마음으로 365일 일력', '도서출판 일레븐'],
+    ['2026-12-22', '화도', '책과나무'], ['2026-12-22', 'AI 시대, 인간은 무엇을 결정하는가', '클랩북스'],
+    ['2026-12-23', '도둑들', '반비'],
+    ['2026-12-28', '북다방 2기 서포터즈', '북다'], ['2026-12-28', '해북이 3기 서포터즈', '해피북스투유'],
+  ];
+  const L = D.reviewApps || (D.reviewApps = []);
+  let n = 0;
+  items.forEach(([d, title, pub], i) => {
+    if (L.some(a => a.title === title && a.resultDate === d)) return;
+    L.push({ id: 'pub1221x' + String(i).padStart(2, '0'), applyDate: '', status: '신청함', title, source: pub, resultDate: d, why: '', link: '', where: [], mission: '', dueDate: '' }); n++;
+  });
+  R.rvSeedV1 = true;
+  if (n) { Store.save('reviewApps'); } Store.save('settings');
+};
+App.start().then(() => { try { RV_SEED(); } catch (e) { console.warn(e); } }).catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
 
 /* 창을 닫거나 다른 앱으로 넘어갈 때 아직 안 써진 기록을 바로 저장해요 */
 { const flush = () => { try { if (Store.dirty.size) Store.flushNow(); } catch { } }; addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); }); }
