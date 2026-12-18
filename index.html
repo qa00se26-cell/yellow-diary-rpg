@@ -3123,7 +3123,7 @@ Studio.T = { report: {}, receipt: {}, single: {}, post: {} };
 Studio.notchFrame = (x, P, X, Y, W, H, ct, yN) => {
   const FR = '#b48a4d';
   const path = (d) => {
-    const c = ct + d * (Math.SQRT2 - 1), r = d === 0 ? 27 : 39, t = Math.acos(d / r);
+    const c = ct + d * (Math.SQRT2 - 1), r = 27, t = Math.acos(d / r);
     const sy = r * Math.sin(t);
     x.beginPath();
     x.moveTo(X + c, Y + d); x.lineTo(X + W - c, Y + d); x.lineTo(X + W - d, Y + c);
