@@ -12639,7 +12639,22 @@ const RV_SEED = () => {
   R.rvSeedV2 = true;
   if (n) { Store.save('reviewApps'); } Store.save('settings');
 };
-App.start().then(() => { try { RV_SEED(); } catch (e) { console.warn(e); } }).catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
+/* 🏆 서평단 일정으로만 있던 당첨 건을 신청 내역(선정)에도 한 번 옮겨요 (이미 연결된 건·같은 제목은 건너뛰어요) */
+const RV_MIG = () => {
+  const R = SET().reading; if (R.rvMigV1) return;
+  const L = D.reviewApps || (D.reviewApps = []); let n = 0;
+  for (const e of D.events || []) {
+    if (e.category !== '서평단' || e.appId) continue;
+    if (L.some(a => a.title === e.title || (a.eventId && a.eventId === e.id))) continue;
+    const id = uid();
+    L.push({ id, applyDate: '', status: '선정', title: e.title, source: e.reviewSource || '', resultDate: '', why: '', link: '', where: [], mission: e.memo || '', dueDate: '', eventId: e.id });
+    e.appId = id; n++;
+  }
+  R.rvMigV1 = true;
+  if (n) { Store.save('reviewApps'); Store.save('events'); }
+  Store.save('settings');
+};
+App.start().then(() => { try { RV_SEED(); RV_MIG(); } catch (e) { console.warn(e); } }).catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
 
 /* 창을 닫거나 다른 앱으로 넘어갈 때 아직 안 써진 기록을 바로 저장해요 */
 { const flush = () => { try { if (Store.dirty.size) Store.flushNow(); } catch { } }; addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); }); }
