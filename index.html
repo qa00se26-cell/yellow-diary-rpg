@@ -3131,7 +3131,7 @@ Studio.T.report.stats = {
     const poly = (d) => { const k = c2(d); x.beginPath(); x.moveTo(X + k, Y + d); x.lineTo(X + W - k, Y + d); x.lineTo(X + W - d, Y + k); x.lineTo(X + W - d, Y + H - k); x.lineTo(X + W - k, Y + H - d); x.lineTo(X + k, Y + H - d); x.lineTo(X + d, Y + H - k); x.lineTo(X + d, Y + k); x.closePath(); };
     poly(0); x.fillStyle = P.paper; x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
     poly(12); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
-    x.fillStyle = P.bg; [[X, yN, -Math.PI / 2, Math.PI / 2], [X + W, yN, Math.PI / 2, Math.PI * 1.5]].forEach(([cx, cy, a0, a1]) => { x.beginPath(); x.arc(cx, cy, 27, 0, 7); x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 27, a0, a1); x.stroke(); x.beginPath(); x.arc(cx, cy, 39, a0, a1); x.stroke(); });
+    [[X, yN, -Math.PI / 2, Math.PI / 2], [X + W, yN, Math.PI / 2, Math.PI * 1.5]].forEach(([cx, cy, a0, a1]) => { x.save(); x.beginPath(); x.rect(X + 2, Y, W - 4, H); x.clip(); x.fillStyle = P.paper; x.beginPath(); x.arc(cx, cy, 39, 0, 7); x.fill(); x.restore(); x.fillStyle = P.bg; x.beginPath(); x.arc(cx, cy, 27, 0, 7); x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 27, a0, a1); x.stroke(); x.beginPath(); x.arc(cx, cy, 39, ...(cx > X ? [Math.PI - Math.acos(12 / 39), Math.PI + Math.acos(12 / 39)] : [-Math.acos(12 / 39), Math.acos(12 / 39)])); x.stroke(); });
     x.save(); x.setLineDash([10, 10]); x.strokeStyle = '#97652f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 35, yN); x.lineTo(X + W - 35, yN); x.stroke(); x.restore();
     /* 맨 위: 연도 · 제목 */
     const year = String((o.r?.dot || '').slice(0, 4) || new Date().getFullYear());
@@ -3303,7 +3303,7 @@ Studio.T.single.ticket = {
     poly(0); x.fillStyle = P.paper; x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
     poly(12); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.stroke();
     /* 양옆 반원 홈 (티켓 자르는 자리) */
-    x.fillStyle = P.bg; [[X, yN, -Math.PI / 2, Math.PI / 2], [X + W, yN, Math.PI / 2, Math.PI * 1.5]].forEach(([cx, cy, a0, a1]) => { x.beginPath(); x.arc(cx, cy, 27, 0, 7); x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 27, a0, a1); x.stroke(); x.beginPath(); x.arc(cx, cy, 39, a0, a1); x.stroke(); });
+    [[X, yN, -Math.PI / 2, Math.PI / 2], [X + W, yN, Math.PI / 2, Math.PI * 1.5]].forEach(([cx, cy, a0, a1]) => { x.save(); x.beginPath(); x.rect(X + 2, Y, W - 4, H); x.clip(); x.fillStyle = P.paper; x.beginPath(); x.arc(cx, cy, 39, 0, 7); x.fill(); x.restore(); x.fillStyle = P.bg; x.beginPath(); x.arc(cx, cy, 27, 0, 7); x.fill(); x.strokeStyle = '#b48a4d'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 27, a0, a1); x.stroke(); x.beginPath(); x.arc(cx, cy, 39, ...(cx > X ? [Math.PI - Math.acos(12 / 39), Math.PI + Math.acos(12 / 39)] : [-Math.acos(12 / 39), Math.acos(12 / 39)])); x.stroke(); });
     /* 점선 */
     x.save(); x.setLineDash([10, 10]); x.strokeStyle = '#97652f'; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 35, yN); x.lineTo(X + W - 35, yN); x.stroke(); x.restore();
     /* 맨 위 연도 (앞뒤 짧은 줄) */
