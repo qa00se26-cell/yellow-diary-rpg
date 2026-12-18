@@ -3255,32 +3255,7 @@ Studio.T.report.shelf = {
 Studio.rows = (books, n) => { const pages = []; for (let i = 0; i < books.length; i += n) pages.push(books.slice(i, i + n)); return pages.length ? pages : [[]]; };
 /* 영수증 종이색·글자색도 고른 색을 따라가요 (밝은 색은 살짝 물든 종이, 어두운 색은 그 종이 그대로) */
 Studio.paperCols = P => { const M = Studio.mix; return P.dark ? { paper: P.paper, ink: P.ink, gray: P.sub, dash: P.line } : { paper: M('#fffef9', P.acc, .16), ink: M('#2d2a24', P.ink, .6), gray: P.sub, dash: M(P.line, '#ffffff', .35) }; };
-Studio.T.receipt.classic = {
-  name: '클래식 영수증', desc: '예전 양식 · 인스타 비율 / 길게 둘 다',
-  async render(o) {
-    const S = Studio, P = o.P, PC = Studio.paperCols(P), rc = SET().reading.receipt, books = o.books, long = o.ratio === 'long';
-    const itemH = o.covers ? 128 : (rc.showAuthor || rc.showDates ? 92 : 56); const out = [];
-    let pgs; if (long) pgs = [books]; else { const nFull = Math.max(1, Math.floor(860 / itemH)), nLast = Math.max(1, Math.floor(600 / itemH)); pgs = []; let rest = books.slice(); while (rest.length > nLast) { const take = Math.min(nFull, rest.length - (rest.length - nFull >= 1 ? 0 : 1)); pgs.push(rest.slice(0, take)); rest = rest.slice(take); } pgs.push(rest); }
-    for (let p = 0; p < pgs.length; p++) {
-      const page = pgs[p]; const bodyH = Math.max(1, page.length) * itemH; const paperH = 300 + bodyH + (p === pgs.length - 1 ? 330 : 60);
-      const H = long ? paperH + 160 : 1350; const [c, x] = S.canvas(1080, H, P); const k = long ? 1 : Math.min(1, (H - 120) / paperH); x.save(); x.translate(540 - 400 * k, long ? 80 : (H - paperH * k) / 2); x.scale(k, k);
-      x.save(); x.shadowColor = 'rgba(0,0,0,.15)'; x.shadowBlur = 24; x.shadowOffsetY = 8; x.fillStyle = PC.paper; x.fillRect(0, 0, 800, paperH); x.restore();
-      for (let zx = 0; zx < 800; zx += 20) { x.fillStyle = P.bg; x.beginPath(); x.moveTo(zx, -1); x.lineTo(zx + 10, 11); x.lineTo(zx + 20, -1); x.fill(); x.beginPath(); x.moveTo(zx, paperH + 1); x.lineTo(zx + 10, paperH - 11); x.lineTo(zx + 20, paperH + 1); x.fill(); }
-      const ink = PC.ink, gray = PC.gray; let y = 110;
-      S.text(x, rc.brand, 400, y, { size: 40, color: ink, align: 'center' }); y += 56; S.text(x, `${rc.title} · ${o.r.dot}`, 400, y, { size: 30, color: ink, align: 'center', weight: 400 }); y += 44; S.text(x, `발행 ${today()}${pgs.length > 1 ? `  (${p + 1}/${pgs.length})` : ''}`, 400, y, { size: 24, color: gray, align: 'center', weight: 400 }); y += 34; S.dash(x, 40, y, 760, PC.dash, 2, 10); y += 56;
-      for (let i = 0; i < page.length; i++) { const b = page[i], n = books.indexOf(b) + 1; let tx = 50;
-        if (o.covers) { await S.cover(x, b, 50, y - 34, 72, 108, P, { shadow: false }); tx = 145; }
-        S.text(x, `${pad(n)} ${b.title}`, tx, y, { size: 30, color: ink, maxW: 600 - tx, maxLines: 1 }); if (rc.showPages && pages(b)) S.text(x, pages(b) + 'p', 750, y, { size: 28, color: ink, align: 'right', weight: 400 });
-        let sy = y + 36; if (rc.showAuthor && b.author) { S.text(x, b.author, tx + 46, sy, { size: 24, color: gray, weight: 400, maxW: 500, maxLines: 1 }); sy += 32; } if (rc.showDates && b.finish) S.text(x, b.finish, tx + 46, sy, { size: 24, color: gray, weight: 400 }); y += itemH; }
-      if (!page.length) { S.text(x, '완독한 책이 없어요', 400, y, { size: 30, color: gray, align: 'center' }); y += itemH; }
-      if (p === pgs.length - 1) { S.dash(x, 40, y - 10, 760, PC.dash, 2, 10); y += 44; S.text(x, 'TOTAL', 50, y, { size: 32, color: ink }); S.text(x, books.length + '권', 750, y, { size: 32, color: ink, align: 'right' }); y += 46;
-        if (rc.showPages && sum(books, pages)) { S.text(x, 'PAGES', 50, y, { size: 28, color: ink, weight: 400 }); S.text(x, fmtN(sum(books, pages)) + 'p', 750, y, { size: 28, color: ink, align: 'right', weight: 400 }); y += 40; }
-        S.dash(x, 40, y, 760, PC.dash, 2, 10); y += 56; S.text(x, rc.footer, 400, y, { size: 26, color: ink, align: 'center', weight: 400, maxW: 680 }); y += 30; S.barcode(x, 200, y, 400, 70, S.hash(o.r.key), ink); }
-      x.restore(); out.push(c);
-    }
-    return out;
-  }
-};
+
 /* 프린터에서 나오는 영수증 (보내주신 이미지 느낌) */
 
 /* 프린터 입구 (깔끔한 버전): 종이를 먼저 그리고 그 위에 덮어요 */
@@ -3336,24 +3311,7 @@ Studio.printer = (x, y, P = Studio.PALS.cream) => {
 };
 /* 입구 바로 아래 종이에 드리우는 그림자 */
 Studio.lipShadow = (x, X, y, W) => { const g = x.createLinearGradient(0, y, 0, y + 34); g.addColorStop(0, 'rgba(30,30,50,.22)'); g.addColorStop(1, 'rgba(30,30,50,0)'); x.fillStyle = g; x.fillRect(X, y, W, 34); };
-Studio.T.receipt.printer = {
-  name: '프린터 영수증', desc: '물결 종이 · 점선 · 바코드',
-  async render(o) {
-    const S = Studio, P = o.P, books = o.books; const per = o.covers ? 4 : 7; const out = []; const pgs = Studio.rows(books, per);
-    for (let p = 0; p < pgs.length; p++) { const page = pgs[p]; const [c, x] = S.canvas(1080, 1350, P, false);
-      const top = 200, X = 135, W = 810; const rowH = o.covers ? 150 : 82; const bottom = 1320;
-      S.paper(x, X, top, W, bottom, P);
-      const ink = P.ink; let y = top + 130;
-      S.text(x, Studio.hd(o, o.single ? 'reading complete!' : `${o.r.dot} reading log`), 540, y, { size: 62, color: ink, align: 'center' }); y += 60; S.dash(x, X + 50, y, X + W - 50, ink, 4, 14); y += 70;
-      for (const b of page) { if (o.covers) { await S.cover(x, b, X + 55, y - 40, 82, 122, P, { shadow: false, border: true }); S.text(x, b.title, X + 165, y + 4, { size: 40, color: ink, maxW: W - 240, maxLines: 1 }); S.text(x, [b.author, b.finish?.slice(5).replace('-', '/')].filter(Boolean).join(' · '), X + 165, y + 54, { size: 30, color: P.sub, weight: 400, maxW: W - 240, maxLines: 1 }); }
-        else { S.text(x, b.title, X + 60, y, { size: 38, color: ink, maxW: W - 240, maxLines: 1 }); S.text(x, (b.finish || '').slice(5).replace('-', '/'), X + W - 60, y, { size: 32, color: P.sub, align: 'right', weight: 400 }); } y += rowH; }
-      if (!page.length) { S.text(x, '완독한 책이 없어요', 540, y, { size: 36, color: P.sub, align: 'center' }); y += rowH; }
-      y += 6; S.dash(x, X + 50, y - 30, X + W - 50, ink, 4, 14); S.text(x, p === pgs.length - 1 ? `TOTAL ${books.length}권` : `${p + 1} / ${pgs.length}`, 540, y + 40, { size: 40, color: ink, align: 'center' });
-      S.barcode(x, 330, y + 80, 420, 120, S.hash(o.r.key + p), P.dark ? '#2a221c' : P.ink); const ly = S.printer(x, 108, P); S.lipShadow(x, X, ly, W);
-      out.push(c); }
-    return out;
-  }
-};
+
 /* 티켓 */
 Studio.T.receipt.ticket = {
   name: '책 티켓', desc: '공연 티켓처럼 한 줄씩',
@@ -3372,91 +3330,49 @@ Studio.T.receipt.ticket = {
   }
 };
 /* 도서관 대출 카드 — 고른 색을 따라가요: 카드 종이 + 위쪽 구멍 + 날짜 도장 줄 + 아래 꽂는 주머니 */
-Studio.T.receipt.library = {
-  name: '도서관 대출카드', desc: '도장 꽝! 옛날 대출 카드',
-  async render(o) {
-    const S = Studio, P = o.P, M = S.mix, books = o.books; const per = o.covers ? 6 : 10; const out = []; const pgs = Studio.rows(books, per);
-    const card = P.dark ? M(P.paper, '#ffffff', .06) : M(P.paper, P.acc, .14), band = P.dark ? M(P.paper, P.acc, .35) : M(P.acc, P.paper, .35);
-    const ink = P.ink, sub = P.sub, rule = P.dark ? M(P.line, P.paper, .3) : M(P.line, card, .55), faint = P.dark ? M(P.line, P.paper, .6) : M(P.line, card, .78);
-    const stampC = P.dark ? P.acc : M(P.acc, P.ink, .45);
-    for (let p = 0; p < pgs.length; p++) { const page = pgs[p]; const [c, x] = S.canvas(1080, 1350, P);
-      const L = 120, T = 80, W = 840, H = 1150;
-      /* 그림자 + 카드 */
-      x.save(); x.shadowColor = 'rgba(40,30,20,.18)'; x.shadowBlur = 24; x.shadowOffsetY = 10; S.rrect(x, L, T, W, H, 10, card, null); x.restore(); S.rrect(x, L, T, W, H, 10, null, rule, 3);
-      /* 윗부분 띠 + 구멍 */
-      x.fillStyle = band; x.fillRect(L + 2, T + 2, W - 4, 168); x.fillStyle = P.bg; x.beginPath(); x.arc(540, T + 40, 16, 0, 7); x.fill(); x.strokeStyle = rule; x.lineWidth = 2; x.stroke();
-      S.text(x, Studio.hd(o, 'BOOK CARD'), 540, T + 110, { size: 56, color: ink, align: 'center' });
-      S.text(x, Studio.hd2(o, `${o.r.dot}  ·  ${SET().profile.name || ''}의 서재`), 540, T + 152, { size: 28, color: sub, align: 'center', weight: 400 });
-      /* 칸: 번호 | 제목 | 반납(완독)일 도장 */
-      const hy = T + 225, cx = [L + 60, L + 140, L + W - 150]; ['No.', '도서명', '반납일'].forEach((t, i) => S.text(x, t, cx[i], hy, { size: 27, color: sub, align: i === 2 ? 'center' : 'left' }));
-      S.rule(x, L + 30, hy + 22, L + W - 30, rule, 3);
-      x.strokeStyle = faint; x.lineWidth = 2; [L + 120, L + W - 260].forEach(vx => { x.beginPath(); x.moveTo(vx, hy - 30); x.lineTo(vx, T + H - 210); x.stroke(); });
-      const top = hy + 26, rowH = o.covers ? 118 : 74;
-      for (let i = 0; i < per; i++) { const Y = top + i * rowH; S.rule(x, L + 30, Y + rowH, L + W - 30, faint, 2); const b = page[i]; if (!b) continue;
-        const n = p * per + i + 1; S.text(x, pad(n), cx[0], Y + rowH / 2 + 11, { size: 28, color: sub, weight: 400 });
-        let tx = cx[1]; if (o.covers) { await S.cover(x, b, cx[1], Y + 12, 62, 94, P, { shadow: false }); tx += 80; }
-        S.text(x, b.title, tx, Y + rowH / 2 + (b.author ? 2 : 12), { size: 32, color: ink, maxW: L + W - 280 - tx, maxLines: 1 }); if (b.author) S.text(x, b.author, tx, Y + rowH / 2 + 34, { size: 22, color: sub, weight: 400, maxW: L + W - 280 - tx, maxLines: 1 });
-        /* 날짜 도장: 살짝 비뚤게, 잉크 번진 느낌 */
-        const d = (b.finish || '').slice(2).replace(/-/g, '.'); x.save(); x.translate(cx[2], Y + rowH / 2); x.rotate(((S.hash(b.id) % 9) - 4) / 100); x.globalAlpha = .85;
-        x.strokeStyle = stampC; x.lineWidth = 2.5; S.rrect(x, -88, -24, 176, 48, 6, null, stampC, 2.5); x.font = S.F(700, 28); x.fillStyle = stampC; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d || '—', 0, 2); x.restore(); }
-      /* 아래 주머니 */
-      const py = T + H - 190; x.fillStyle = M(card, P.dark ? '#000000' : P.line, .12); x.fillRect(L + 2, py, W - 4, 188); S.rule(x, L + 2, py, L + W - 2, rule, 3);
-      x.fillStyle = rule; [L + 30, L + W - 30].forEach(px => { x.beginPath(); x.arc(px, py + 20, 5, 0, 7); x.fill(); });
-      S.text(x, p === pgs.length - 1 ? `TOTAL  ${books.length}권 완독` : `${p + 1} / ${pgs.length}`, L + 60, py + 95, { size: 40, color: ink });
-      S.text(x, SET().reading.instaId || '', L + 60, py + 145, { size: 26, color: sub, weight: 400 });
-      /* 완독 도장 */
-      x.save(); x.translate(L + W - 140, py + 92); x.rotate(-.22); x.globalAlpha = .8; x.strokeStyle = stampC; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 78, 0, 7); x.stroke(); x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 64, 0, 7); x.stroke();
-      x.font = S.F(800, 38); x.fillStyle = stampC; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('완 독', 0, -6); x.font = S.F(600, 18); x.fillText('READ', 0, 30); x.restore();
-      if (!page.length) S.text(x, '이 기간에 완독한 책이 없어요', 540, 700, { size: 36, color: sub, align: 'center' });
-      out.push(c); }
-    return out;
-  }
-};
+
 
 /* =========================================================
    1권 영수증 · 책 게시물
    ========================================================= */
-Studio.T.single.printer = {
-  name: '프린터 영수증', async render(o) {
-    const S = Studio, P = o.P, b = o.book; const [c, x] = S.canvas(1080, 1350, P, false);
-    const X = 135, W = 810, top = 190, bottom = 1290; S.paper(x, X, top, W, bottom, P);
-    S.text(x, 'reading complete!', 540, 340, { size: 66, color: P.ink, align: 'center' }); S.dash(x, X + 50, 400, X + W - 50, P.ink, 4, 14);
-    let ty = 470; if (o.covers) { await S.cover(x, b, X + 60, 450, 230, 345, P, { shadow: false, border: true }); }
-    const tx = o.covers ? X + 330 : X + 60, tw = X + W - 60 - tx;
-    ty += S.text(x, b.title, tx, ty + 20, { size: 54, color: '#26221c', maxW: tw, maxLines: 3 }) + 10;
-    for (const [k, v] of [['저자', b.author], ['출판사', b.publisher], ['완독', b.finish], ['쪽수', pages(b) ? pages(b) + 'p' : ''], ['장르', b.genre]]) if (v) { S.text(x, k, tx, ty + 20, { size: 30, color: P.sub, weight: 400 }); S.text(x, v, tx + 120, ty + 20, { size: 32, color: P.ink, maxW: tw - 120, maxLines: 1 }); ty += 52; }
-    S.dash(x, X + 50, 850, X + W - 50, P.ink, 4, 14);
-    const say = (b.quotes || []).find(q => q.text)?.text || ''; if (say) S.fit(x, say, X + 70, 880, W - 140, 150, { max: 36, min: 24, color: P.ink, weight: 400 }); else { S.text(x, (b.finish || '').replace(/-/g, '.'), 540, 950, { size: 54, color: P.ink, align: 'center' }); S.text(x, SET().reading.instaId || '', 540, 1005, { size: 30, color: P.sub, align: 'center', weight: 400 }); }
-    S.dash(x, X + 50, 1050, X + W - 50, P.ink, 4, 14); S.barcode(x, 330, 1085, 420, 120, S.hash(b.id), P.dark ? '#2a221c' : P.ink); const ly = S.printer(x, 98, P); S.lipShadow(x, X, ly, W);
-    return [c];
-  }
-};
-Studio.T.single.classic = {
-  name: '클래식 영수증', async render(o) {
-    const S = Studio, P = o.P, PC = Studio.paperCols(P), b = o.book, rc = SET().reading.receipt; const [c, x] = S.canvas(1080, 1350, P);
-    const X = 190, W = 700, top = 90, H = 1170; x.save(); x.shadowColor = 'rgba(0,0,0,.15)'; x.shadowBlur = 24; x.fillStyle = PC.paper; x.fillRect(X, top, W, H); x.restore();
-    for (let zx = X; zx < X + W; zx += 20) { x.fillStyle = P.bg; x.beginPath(); x.moveTo(zx, top - 1); x.lineTo(zx + 10, top + 11); x.lineTo(zx + 20, top - 1); x.fill(); x.beginPath(); x.moveTo(zx, top + H + 1); x.lineTo(zx + 10, top + H - 11); x.lineTo(zx + 20, top + H + 1); x.fill(); }
-    const ink = PC.ink, gray = PC.gray; let y = top + 100;
-    S.text(x, rc.brand, 540, y, { size: 38, color: ink, align: 'center' }); y += 50; S.text(x, 'BOOK RECEIPT', 540, y, { size: 28, color: gray, align: 'center', weight: 400, spacing: 4 }); y += 30; S.dash(x, X + 40, y, X + W - 40, PC.dash, 2, 10); y += 40;
-    if (o.covers) { await S.cover(x, b, 540 - 110, y, 220, 330, P); y += 370; }
-    y += S.text(x, b.title, 540, y + 20, { size: 46, color: ink, align: 'center', maxW: W - 100, maxLines: 2 }) + 20; S.dash(x, X + 40, y, X + W - 40, PC.dash, 2, 10); y += 50;
-    for (const [k, v] of [['AUTHOR', b.author], ['PUBLISHER', b.publisher], ['START', b.start], ['FINISH', b.finish], ['PAGES', pages(b) ? pages(b) + 'p' : ''], ['GENRE', b.genre]]) if (v) { S.text(x, k, X + 50, y, { size: 26, color: gray, weight: 400 }); S.text(x, v, X + W - 50, y, { size: 28, color: ink, align: 'right', maxW: 400, maxLines: 1 }); y += 44; }
-    S.dash(x, X + 40, y, X + W - 40, PC.dash, 2, 10); y += 50; S.text(x, rc.footer, 540, y, { size: 26, color: ink, align: 'center', weight: 400, maxW: W - 80 }); S.barcode(x, 380, top + H - 150, 320, 80, S.hash(b.id), ink);
-    return [c];
-  }
-};
+
+
 Studio.T.single.ticket = {
   name: '책 티켓', async render(o) {
-    const S = Studio, P = o.P, multi = (o.books || []).length > 1, b = multi ? { ...o.books[0], title: o.multiTitle || o.books.map(z => z.title).join(' · '), author: [...new Set(o.books.map(z => z.author).filter(Boolean))].slice(0, 3).join(', '), publisher: '' } : o.book; const [c, x] = S.canvas(1080, 1350, P);
-    const yr = (b.finish || b.start || '').slice(0, 4) || String(new Date().getFullYear()); const X = 120, Y = 170, W = 840, H = 1010; S.rrect(x, X, Y, W, H, 36, P.paper, null); x.fillStyle = P.bg; [[X, Y + 760], [X + W, Y + 760]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 34, 0, 7); x.fill(); }); x.save(); x.setLineDash([12, 12]); x.strokeStyle = P.line; x.lineWidth = 4; x.beginPath(); x.moveTo(X + 50, Y + 760); x.lineTo(X + W - 50, Y + 760); x.stroke(); x.restore();
-    S.text(x, Studio.hd(o, yr), 540, Y + 80, { size: 34, color: P.sub, align: 'center', spacing: 6 });
-    if (o.covers && multi) { /* 여러 권: 표지를 겹쳐서 쭈르르 · 앞에 고른 책이 맨 앞 */ const bs = o.books.slice(0, 6), n = bs.length, cw = n > 3 ? 230 : 260, ch = cw * 1.5, step = Math.min(150, (W - 140 - cw) / Math.max(1, n - 1)), x0 = 540 - ((n - 1) * step) / 2;
-      for (let i = n - 1; i >= 0; i--) { const cx = x0 + i * step, cy = Y + 120 + (420 - ch) / 2 + ch / 2 + Math.abs(i - (n - 1) / 2) * 10, ang = (i - (n - 1) / 2) * (n > 1 ? 5 : 0) * Math.PI / 180;
+    const S = Studio, multi = (o.books || []).length > 1, b = multi ? { ...o.books[0], title: o.multiTitle || o.books.map(z => z.title).join(' · '), author: [...new Set(o.books.map(z => z.author).filter(Boolean))].slice(0, 3).join(', '), publisher: '' } : o.book;
+    /* 이 양식은 디자인 고정 색 (다른 테마는 안 써요) */
+    const P = { ...o.P, bg: '#fde9b5', paper: '#fffaf0', ink: '#4a2c0a', sub: '#8a6a3a', line: '#c9a46a', dash: '#c9a46a' };
+    const [c, x] = S.canvas(1080, 1350, P);
+    const yr = (b.finish || b.start || '').slice(0, 4) || String(new Date().getFullYear());
+    const X = 210, Y = 72, W = 660, H = 1151, ct = 40, yN = 1006;
+    const poly = (d) => { x.beginPath(); x.moveTo(X + ct - d, Y + d); x.lineTo(X + W - ct + d, Y + d); x.lineTo(X + W - d, Y + ct - d); x.lineTo(X + W - d, Y + H - ct + d); x.lineTo(X + W - ct + d, Y + H - d); x.lineTo(X + ct - d, Y + H - d); x.lineTo(X + d, Y + H - ct + d); x.lineTo(X + d, Y + ct - d); x.closePath(); };
+    /* 이중 테두리 */
+    poly(0); x.fillStyle = P.paper; x.fill(); x.strokeStyle = P.ink; x.lineWidth = 3; x.stroke();
+    poly(12); x.strokeStyle = P.line; x.lineWidth = 2; x.stroke();
+    /* 양옆 반원 홈 (티켓 자르는 자리) */
+    x.fillStyle = P.bg; [[X, yN], [X + W, yN]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 24, 0, 7); x.fill(); });
+    /* 점선 */
+    x.save(); x.setLineDash([10, 10]); x.strokeStyle = P.line; x.lineWidth = 3; x.beginPath(); x.moveTo(X + 50, yN); x.lineTo(X + W - 50, yN); x.stroke(); x.restore();
+    /* 맨 위 연도 (앞뒤 짧은 줄) */
+    const top = Studio.hd(o, yr);
+    S.text(x, top, 540, 160, { size: 50, color: P.ink, align: 'center', weight: 700, maxW: W - 200, maxLines: 1 });
+    if (top.length <= 6) { x.save(); x.strokeStyle = P.line; x.lineWidth = 2; x.beginPath(); x.moveTo(351, 160); x.lineTo(424, 160); x.moveTo(650, 160); x.lineTo(727, 160); x.stroke(); x.restore(); }
+    /* 표지 (여러 권이면 겹쳐서) */
+    if (o.covers && multi) { const bs = o.books.slice(0, 6), n = bs.length, cw = n > 3 ? 220 : 280, ch = cw * 1.5, step = Math.min(120, (W - 140 - cw) / Math.max(1, n - 1)), x0 = 540 - ((n - 1) * step) / 2;
+      for (let i = n - 1; i >= 0; i--) { const cx = x0 + i * step, cy = 420 + Math.abs(i - (n - 1) / 2) * 8, ang = (i - (n - 1) / 2) * (n > 1 ? 5 : 0) * Math.PI / 180;
         x.save(); x.translate(cx, cy); x.rotate(ang); await S.cover(x, bs[i], -cw / 2, -ch / 2, cw, ch, P); x.restore(); } }
-    else if (o.covers) await S.cover(x, b, 540 - 140, Y + 120, 280, 420, P);
-    S.fit(x, b.title, X + 60, o.covers ? Y + 560 : Y + 200, W - 120, o.covers ? 110 : 360, { max: 60, min: 30, color: P.ink }); S.text(x, [b.author, b.publisher].filter(Boolean).join(' · '), 540, Y + 715, { size: 32, color: P.sub, align: 'center', weight: 400, maxW: W - 100, maxLines: 1 });
-    const fins = multi ? o.books.map(z => z.finish).filter(Boolean).sort() : []; const stat = multi ? [['BOOKS', o.books.length + '권'], ['FINISH', fins.length ? (fins[0] === fins[fins.length - 1] ? fins[0].replace(/-/g, '.') : fins[0].slice(5).replace('-', '.') + '–' + fins[fins.length - 1].slice(5).replace('-', '.')) : ''], ['PAGES', (() => { const t = o.books.reduce((a, z) => a + (num(pages(z)) || 0), 0); return t ? fmtN(t) + 'p' : ''; })()]].filter(([, v]) => v) : [['FINISH', (b.finish || '').replace(/-/g, '.')], ['PAGES', pages(b) ? pages(b) + 'p' : ''], ['GENRE', b.genre || '']].filter(([, v]) => v); stat.forEach(([k, v], i) => { const cx = X + W * (i + .5) / stat.length; S.text(x, k, cx, Y + 850, { size: 26, color: P.sub, align: 'center', weight: 400 }); S.text(x, v, cx, Y + 910, { size: 38, color: P.ink, align: 'center' }); });
-    S.text(x, SET().reading.instaId || '', 540, Y + H + 90, { size: 30, color: P.sub, align: 'center', weight: 400 });
+    else if (o.covers) await S.cover(x, b, 540 - 190, 236, 380, 542, P);
+    /* 제목·저자 */
+    S.fit(x, b.title, X + 50, 848, W - 100, 56, { max: 46, min: 28, color: P.ink });
+    S.text(x, [b.author, b.publisher].filter(Boolean).join(' · '), 540, 938, { size: 30, color: P.sub, align: 'center', weight: 400, maxW: W - 100, maxLines: 1 });
+    /* 아래 3칸: FINISH · PAGES · GENRE (여러 권이면 BOOKS · FINISH · PAGES) */
+    const fins = multi ? o.books.map(z => z.finish).filter(Boolean).sort() : [];
+    const stat = multi ? [['BOOKS', o.books.length + '권'], ['FINISH', fins.length ? (fins[0] === fins[fins.length - 1] ? fins[0].replace(/-/g, '.') : fins[0].slice(5).replace('-', '.') + '–' + fins[fins.length - 1].slice(5).replace('-', '.')) : ''], ['PAGES', (() => { const t2 = o.books.reduce((a, z) => a + (num(pages(z)) || 0), 0); return t2 ? fmtN(t2) + 'p' : ''; })()]].filter(([, v]) => v)
+      : [['FINISH', (b.finish || '').replace(/-/g, '.')], ['PAGES', pages(b) ? pages(b) + 'p' : ''], ['GENRE', b.genre || '']].filter(([, v]) => v);
+    stat.forEach(([k, v], i) => { const cx = X + W * (i + .5) / stat.length; S.text(x, k, cx, 1069, { size: 24, color: P.sub, align: 'center', weight: 400 }); S.text(x, v, cx, 1122, { size: 40, color: P.ink, align: 'center', weight: 700, maxW: W / stat.length - 20, maxLines: 1 }); });
+    for (let i = 1; i < stat.length; i++) { const sx = X + W * i / stat.length; x.save(); x.strokeStyle = P.line; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, 1045); x.lineTo(sx, 1146); x.stroke(); x.restore(); }
+    /* 아래 아이디 (설정 → 독서의 인스타 아이디) */
+    S.text(x, SET().reading.instaId || '', 540, 1285, { size: 28, color: P.sub, align: 'center', weight: 400 });
     return [c];
   }
 };
@@ -3641,10 +3557,10 @@ Pages['reading/receipt'] = el => {
         mBooks.length < 6 ? Studio.bookPick(done.filter(b => !o.multiIds.includes(b.id)), '', v => { if (!o.multiIds.includes(v)) o.multiIds.push(v); redraw(); }) : h('div', { class: 'tiny muted' }, '최대 6권까지 넣을 수 있어요'),
         h('div', { class: 'small muted', style: { marginTop: '6px' } }, '티켓에 들어갈 제목'), (() => { const t = h('input', { class: 'input', value: o.multiTitle || '', placeholder: mBooks.map(b => b.title).join(' · ') || '예) 12월에 읽은 책들' }); t.addEventListener('change', () => { o.multiTitle = t.value.trim(); redraw(); }); return t; })()) : null) : null;
     extra = [modeSeg, multi ? null : Studio.bookPick(done, o.bookId, v => { o.bookId = v; redraw(); }), multiUI, !multi && book ? h('button', { class: 'btn sm ghost', onclick: () => Reading.edit(book) }, '책 정보 고치기 (출판사·장르·날짜)') : null];
-    make = async () => multi ? (mBooks.length ? (await Studio.T.single[o.tpl].render({ ...o, P: Studio.PALS[o.pal], book: mBooks[0], books: mBooks })).map(c => Studio.fitRatio(c, o.ratio, Studio.PALS[o.pal])) : []) : book ? (await Studio.T.single[o.tpl].render({ ...o, P: Studio.PALS[o.pal], book, books: null })).map(c => Studio.fitRatio(c, o.ratio, Studio.PALS[o.pal])) : []; name = '독서영수증_' + (multi ? (o.multiTitle || mBooks.map(b => b.title).join('_')).slice(0, 40) : (book?.title || '')); desc = '책 한 권을 영수증으로 (도서관에서 빌린 책·읽는 중인 책도 돼요)';
+    make = async () => multi ? (mBooks.length ? (await Studio.T.single[Studio.T.single[o.tpl] ? o.tpl : 'ticket'].render({ ...o, P: Studio.PALS[o.pal], book: mBooks[0], books: mBooks })).map(c => Studio.fitRatio(c, o.ratio, Studio.PALS[o.pal])) : []) : book ? (await Studio.T.single[Studio.T.single[o.tpl] ? o.tpl : 'ticket'].render({ ...o, P: Studio.PALS[o.pal], book, books: null })).map(c => Studio.fitRatio(c, o.ratio, Studio.PALS[o.pal])) : []; name = '독서영수증_' + (multi ? (o.multiTitle || mBooks.map(b => b.title).join('_')).slice(0, 40) : (book?.title || '')); desc = '책 한 권을 영수증으로 (도서관에서 빌린 책·읽는 중인 책도 돼요)';
   } else {
     const pp = Studio.periodPick(o, redraw); const r = Studio.range(o.ptype, o.pval); const books = Studio.booksIn(r);
-    extra = [modeSeg, pp]; make = async () => (await Studio.T.receipt[o.tpl].render({ ...o, P: Studio.PALS[o.pal], r, books })).map(c => Studio.fitRatio(c, o.ratio, Studio.PALS[o.pal])); name = '독서영수증_' + r.key; desc = `${r.dot} · 완독 ${books.length}권 · 영수증 문구는 설정 → 독서에서 바꿔요`;
+    extra = [modeSeg, pp]; make = async () => (await Studio.T.receipt[Studio.T.receipt[o.tpl] ? o.tpl : 'ticket'].render({ ...o, P: Studio.PALS[o.pal], r, books })).map(c => Studio.fitRatio(c, o.ratio, Studio.PALS[o.pal])); name = '독서영수증_' + r.key; desc = `${r.dot} · 완독 ${books.length}권 · 영수증 문구는 설정 → 독서에서 바꿔요`;
   }
   const prev = h('div'); studioLayout(el, '🧾 독서 영수증', desc, Studio.optPanel(o, 'receipt', redraw, extra), prev); Studio.preview(prev, make, name);
 };
@@ -3728,136 +3644,22 @@ Studio.ins = () => SET().reading.instaId || '';
 Studio.TYPE = `"Courier New","Nanum Gothic Coding","D2Coding",monospace`;
 
 /* 📚 책등 탑 — 이 기간 완독한 책을 눕혀서 차곡차곡 */
-Studio.T.receipt.tower = {
-  name: '책등 탑', desc: '완독한 책을 눕혀 쌓은 탑',
-  async render(o) {
-    const S = Studio, P = o.P, books = o.books.slice(-26); const [c, x] = S.canvas(1080, 1350, P);
-    S.text(x, S.hd(o, `${o.r.dot} 책탑`), 540, 140, { size: 64, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${o.books.length}권을 쌓았어요`), 540, 205, { size: 34, color: P.sub, align: 'center', weight: 400 });
-    const imgs = await Promise.all(books.map(b => S.T.report.shelf.spineImg(b).catch(() => null)));
-    const cols = ['#f4c7c3', '#c9dcf2', '#fbe3a1', '#cfe5c4', '#dccdf0', '#f6d1b0', '#bfe3df', '#f3cfe0'];
-    const base = books.map((b, i) => { const im = imgs[i]; const len = num(b.yes24?.height) ? Math.max(520, Math.min(800, num(b.yes24.height) * 3)) : 560 + (S.hash(b.id) % 7) * 30; const th = im ? len * im.naturalWidth / im.naturalHeight : Math.max(34, Math.min(80, (num(b.total) || 280) / 7)); return { len, th }; });
-    const avail = 1010 - 300; let k = 1; const tot = base.reduce((a, s) => a + s.th + 3, 0); if (tot > avail) k = avail / tot;
-    const ground = 1230; x.fillStyle = P.dark ? 'rgba(0,0,0,.25)' : 'rgba(80,60,40,.12)'; x.beginPath(); x.ellipse(540, ground + 8, 330, 22, 0, 0, 7); x.fill();
-    let y = ground;
-    for (let i = 0; i < books.length; i++) { const b = books[i], im = imgs[i], th = Math.max(10, base[i].th * k), len = base[i].len; const off = ((S.hash(b.id) % 41) - 20) * 1.4; const X = 540 - len / 2 + off; y -= th;
-      x.save(); x.shadowColor = 'rgba(0,0,0,.12)'; x.shadowBlur = 6; x.shadowOffsetY = 2;
-      if (im) { x.translate(X, y + th); x.rotate(-Math.PI / 2); x.drawImage(im, 0, 0, th, len); x.restore(); x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 1.5; x.strokeRect(X, y, len, th); }
-      else { x.fillStyle = cols[S.hash(b.title + 'c') % cols.length]; x.fillRect(X, y, len, th); x.restore(); x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 1.5; x.strokeRect(X, y, len, th);
-        const fs = Math.max(11, Math.min(26, th * .55)); S.text(x, b.title, X + 16, y + th / 2 + fs * .36, { size: fs, color: '#3c3020', maxW: len - 32, maxLines: 1 }); }
-      y -= 3; }
-    if (o.books.length > books.length) S.text(x, `+ ${o.books.length - books.length}권 더`, 540, y - 20, { size: 30, color: P.sub, align: 'center', weight: 400 });
-    S.text(x, S.ins(), 80, 1300, { size: 28, color: P.sub, weight: 400 }); if (imgs.some(Boolean)) S.text(x, '도서 정보: 예스24', 1000, 1300, { size: 22, color: P.sub, align: 'right', weight: 400 });
-    return [c];
-  }
-};
+
 
 /* 📅 독서 달력 — 완독한 날 칸에 표지 */
-Studio.T.receipt.calendar = {
-  name: '독서 달력', desc: '완독한 날 칸마다 표지',
-  async render(o) {
-    const S = Studio, P = o.P, M = S.mix; const out = []; let [y, m] = o.r.from.split('-').map(Number); const [y2, m2] = o.r.to.split('-').map(Number);
-    while (y < y2 || (y === y2 && m <= m2)) { const key = `${y}-${pad(m)}`; const bs = o.books.filter(b => b.finish.startsWith(key)); if (bs.length || o.r.from === o.r.to) {
-        const [c, x] = S.canvas(1080, 1350, P); S.text(x, S.hd(o, `${y}.${pad(m)}`), 540, 150, { size: 80, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${bs.length}권 완독 · READING CALENDAR`), 540, 215, { size: 30, color: P.sub, align: 'center', weight: 400 });
-        const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate(), rows = Math.ceil((first + days) / 7); const L = 60, Tp = 300, cw = 137, ch = Math.min(170, 960 / rows);
-        ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => S.text(x, d, L + cw * i + cw / 2, Tp - 18, { size: 26, color: i === 0 ? '#c96a6a' : P.sub, align: 'center' }));
-        for (let d = 1; d <= days; d++) { const i = first + d - 1, cx = L + (i % 7) * cw, cy = Tp + Math.floor(i / 7) * ch; const ds = `${key}-${pad(d)}`; const here = bs.filter(b => b.finish === ds);
-          S.rrect(x, cx + 4, cy + 4, cw - 8, ch - 8, 14, here.length ? M(P.paper, P.acc, .25) : P.paper, P.dark ? M(P.line, P.paper, .5) : M(P.line, P.paper, .7), 2);
-          for (let j = Math.min(here.length, 3) - 1; j >= 0; j--) { const bw = (ch - 40) * .66, bh = ch - 40; await S.cover(x, here[j], cx + cw / 2 - bw / 2 + j * 12 - (Math.min(here.length, 3) - 1) * 6, cy + 30, bw, bh, P, { shadow: true }); }
-          S.text(x, String(d), cx + 16, cy + 30, { size: 22, color: here.length ? P.ink : P.sub, weight: here.length ? 700 : 400 }); if (here.length > 3) S.text(x, `+${here.length - 3}`, cx + cw - 14, cy + ch - 14, { size: 22, color: P.ink, align: 'right' }); }
-        S.text(x, S.ins(), 540, 1310, { size: 26, color: P.sub, align: 'center', weight: 400 }); out.push(c); }
-      m++; if (m > 12) { m = 1; y++; } }
-    return out.length ? out : [S.canvas(1080, 1350, P)[0]];
-  }
-};
+
 
 /* 📮 우표 시트 — 톱니 우표 + 소인 */
-Studio.T.receipt.stamps = {
-  name: '우표 시트', desc: '표지 우표에 완독일 소인',
-  async render(o) {
-    const S = Studio, P = o.P, M = S.mix, books = o.books; const out = [];
-    for (const page of S.rows(books, 9)) { const [c, x] = S.canvas(1080, 1350, P);
-      S.text(x, S.hd(o, 'READING POST'), 540, 130, { size: 60, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${o.r.dot} · ${books.length}장의 책 우표`), 540, 188, { size: 30, color: P.sub, align: 'center', weight: 400 });
-      S.rrect(x, 70, 230, 940, 1060, 16, M(P.paper, P.bg, .3), M(P.line, P.paper, .5), 2);
-      for (let i = 0; i < page.length; i++) { const b = page[i], sx = 110 + (i % 3) * 300, sy = 265 + Math.floor(i / 3) * 335, sw = 260, sh = 310;
-        x.save(); x.shadowColor = 'rgba(0,0,0,.12)'; x.shadowBlur = 8; x.shadowOffsetY = 3; x.fillStyle = '#fffdf8'; x.fillRect(sx, sy, sw, sh); x.restore();
-        x.fillStyle = M(P.paper, P.bg, .3); for (let t = 0; t <= sw; t += 20) { x.beginPath(); x.arc(sx + t, sy, 7, 0, 7); x.fill(); x.beginPath(); x.arc(sx + t, sy + sh, 7, 0, 7); x.fill(); } for (let t = 0; t <= sh; t += 20) { x.beginPath(); x.arc(sx, sy + t, 7, 0, 7); x.fill(); x.beginPath(); x.arc(sx + sw, sy + t, 7, 0, 7); x.fill(); }
-        const ix = sx + 22, iy = sy + 22, iw = sw - 44, ih = sh - 92; if (o.covers) await S.cover(x, b, ix, iy, iw, ih, P, { shadow: false }); else { S.rrect(x, ix, iy, iw, ih, 4, M(P.acc, '#ffffff', .45), null); S.text(x, b.title, ix + iw / 2, iy + ih / 2, { size: 30, color: P.ink, align: 'center', maxW: iw - 20, maxLines: 3 }); }
-        S.text(x, b.title, sx + 22, sy + sh - 40, { size: 20, color: '#4a4036', maxW: sw - 110, maxLines: 1 }); S.text(x, `${pages(b) || ''}p`, sx + sw - 22, sy + sh - 40, { size: 22, color: '#b0544b', align: 'right' });
-        /* 소인 */
-        x.save(); x.translate(sx + sw - 50, sy + 60); x.rotate(-.3); x.globalAlpha = .7; const ic = P.dark ? '#2a2a2a' : M(P.ink, '#222222', .5); x.strokeStyle = ic; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 46, 0, 7); x.stroke(); x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 38, 0, 7); x.stroke();
-        x.font = S.F(700, 17); x.fillStyle = ic; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((b.finish || '').slice(0, 4), 0, -12); x.fillText((b.finish || '').slice(5).replace('-', '.'), 0, 10);
-        for (let w = 0; w < 4; w++) { x.beginPath(); x.moveTo(-120 - w * 0, -18 + w * 12); x.bezierCurveTo(-95, -28 + w * 12, -75, -8 + w * 12, -52, -18 + w * 12); x.stroke(); } x.restore(); }
-      out.push(c); }
-    return out;
-  }
-};
+
 
 /* 💊 독서 처방전 — 약봉투 */
-Studio.T.receipt.rx = {
-  name: '독서 처방전', desc: '약봉투에 이 달 처방 도서',
-  async render(o) {
-    const S = Studio, P = o.P, M = S.mix, books = o.books; const out = []; const per = o.covers ? 5 : 7; const pgs = S.rows(books, per);
-    for (let p = 0; p < pgs.length; p++) { const page = pgs[p]; const [c, x] = S.canvas(1080, 1350, P); const L = 110, T = 70, W = 860, H = 1220;
-      const env = P.dark ? M(P.paper, '#ffffff', .05) : '#fffefa', band = P.dark ? M(P.paper, P.acc, .4) : M(P.acc, '#ffffff', .25), ink = P.dark ? P.ink : M('#2d2a24', P.ink, .5);
-      x.save(); x.shadowColor = 'rgba(0,0,0,.15)'; x.shadowBlur = 24; x.shadowOffsetY = 10; x.fillStyle = env; x.fillRect(L, T, W, H); x.restore();
-      x.fillStyle = M(env, '#000000', .05); x.beginPath(); x.moveTo(L, T); x.lineTo(L + W / 2, T + 70); x.lineTo(L + W, T); x.fill();
-      x.fillStyle = band; x.fillRect(L, T + 110, W, 120); S.text(x, S.hd(o, '약 봉 투'), 540, T + 192, { size: 60, color: ink, align: 'center' });
-      const info = [['환자명', S.who() || '독서가'], ['처방일', o.r.dot], ['조제', `${books.length}종`]]; info.forEach(([k, v], i) => { S.text(x, k, L + 60 + i * 270, T + 290, { size: 24, color: P.sub, weight: 400 }); S.text(x, v, L + 60 + i * 270, T + 330, { size: 30, color: ink, maxW: 240, maxLines: 1 }); });
-      S.rule(x, L + 40, T + 365, L + W - 40, M(P.line, env, .3), 3);
-      const rowH = o.covers ? 114 : 88; let y = T + 390;
-      for (const b of page) { let tx = L + 60; if (o.covers) { await S.cover(x, b, L + 50, y, 70, 105, P, { shadow: false }); tx = L + 145; }
-        const dd = b.start && b.finish ? Math.max(1, Math.round((parseD(b.finish) - parseD(b.start)) / 864e5) + 1) : 0; const per2 = dd && pages(b) ? Math.ceil(pages(b) / dd) : 0;
-        S.text(x, `💊 ${b.title}`, tx, y + 38, { size: 32, color: ink, maxW: L + W - 60 - tx, maxLines: 1 });
-        S.text(x, [per2 ? `1일 ${per2}쪽씩 ${dd}일 복용` : '자기 전 꾸준히 복용', b.genre ? `효능: ${b.genre}` : ''].filter(Boolean).join('  ·  '), tx, y + 78, { size: 24, color: P.sub, weight: 400, maxW: L + W - 60 - tx, maxLines: 1 });
-        y += rowH; S.dash(x, L + 50, y - 10, L + W - 50, M(P.line, env, .5), 2, 8); }
-      if (!page.length) S.text(x, '이 기간 처방이 없어요', 540, y + 60, { size: 34, color: P.sub, align: 'center' });
-      S.text(x, '※ 부작용: 다음 책이 궁금해짐, 밤샘 독서', L + 60, T + H - 150, { size: 24, color: P.sub, weight: 400 });
-      S.text(x, S.hd2(o, `${S.who() || '진'}의 서재 약국`), L + 60, T + H - 80, { size: 38, color: ink }); if (pgs.length > 1) S.text(x, `${p + 1}/${pgs.length}`, L + W - 60, T + 300, { size: 24, color: P.sub, align: 'right', weight: 400 });
-      x.save(); x.translate(L + W - 130, T + H - 100); x.rotate(-.2); x.globalAlpha = .75; x.strokeStyle = '#c94a4a'; x.lineWidth = 5; S.rrect(x, -70, -40, 140, 80, 8, null, '#c94a4a', 5); x.font = S.F(800, 30); x.fillStyle = '#c94a4a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('조제완료', 0, 2); x.restore();
-      out.push(c); }
-    return out;
-  }
-};
+
 
 /* 🍰 카페 메뉴판 — 장르별, 가격 대신 쪽수 */
-Studio.T.receipt.menu = {
-  name: '카페 메뉴판', desc: '책 제목을 메뉴처럼 · 쪽수가 가격',
-  async render(o) {
-    const S = Studio, P = o.P, M = S.mix, books = o.books; const out = [];
-    const groups = {}; books.forEach(b => (groups[b.genre || '오늘의 추천'] ||= []).push(b)); const lines = []; Object.entries(groups).forEach(([g, bs]) => { lines.push({ g }); bs.forEach(b => lines.push({ b })); });
-    const board = P.dark ? M(P.bg, '#000000', .25) : M('#3b4a3f', P.ink, .25), chalk = '#f6f1e4', soft = 'rgba(246,241,228,.7)';
-    const per = 15; const pgs = []; for (let i = 0; i < lines.length; i += per) pgs.push(lines.slice(i, i + per)); if (!pgs.length) pgs.push([]);
-    for (let p = 0; p < pgs.length; p++) { const [c, x] = S.canvas(1080, 1350, P);
-      const wood = P.dark ? '#5a4635' : '#b88a5e'; S.rrect(x, 70, 70, 940, 1210, 22, wood, null); S.rrect(x, 100, 100, 880, 1150, 12, board, null);
-      S.text(x, S.hd(o, 'MENU'), 540, 210, { size: 86, color: chalk, align: 'center' }); S.text(x, S.hd2(o, `${o.r.dot} · ${S.who()}의 북카페`), 540, 268, { size: 30, color: soft, align: 'center', weight: 400 });
-      S.dash(x, 160, 310, 920, soft, 2, 10); let y = 375;
-      for (const ln of pgs[p]) { if (ln.g) { S.text(x, `☕ ${ln.g}`, 160, y, { size: 36, color: M(P.acc, chalk, .3) }); y += 62; continue; }
-        const b = ln.b, price = pages(b) ? `${pages(b)}p` : '—'; x.font = S.F(400, 28); const pw = x.measureText(price).width; S.text(x, price, 920, y, { size: 28, color: chalk, align: 'right', weight: 400 });
-        const tw = Math.min(560, 760 - pw); S.text(x, b.title, 190, y, { size: 30, color: chalk, maxW: tw, maxLines: 1 }); x.font = S.F(700, 30); const used = Math.min(tw, x.measureText(b.title).width);
-        x.save(); x.setLineDash([2, 10]); x.strokeStyle = soft; x.lineWidth = 3; x.beginPath(); x.moveTo(200 + used, y - 8); x.lineTo(905 - pw, y - 8); x.stroke(); x.restore(); y += 52; }
-      if (!books.length) S.text(x, '오늘은 준비 중이에요', 540, 600, { size: 40, color: soft, align: 'center' });
-      S.text(x, p === pgs.length - 1 ? `총 ${books.length}잔(권) · ${fmtN(books.reduce((a, b) => a + (pages(b) || 0), 0))}p` : `${p + 1}/${pgs.length}`, 540, 1205, { size: 28, color: soft, align: 'center', weight: 400 });
-      out.push(c); }
-    return out;
-  }
-};
+
 
 /* 🎞️ 필름 — 두 줄 필름에 표지 */
-Studio.T.receipt.film = {
-  name: '필름 스트립', desc: '필름 칸마다 표지 · 날짜',
-  async render(o) {
-    const S = Studio, P = o.P, books = o.books; const out = [];
-    for (const page of S.rows(books, 8)) { const [c, x] = S.canvas(1080, 1350, P);
-      S.text(x, S.hd(o, `${o.r.dot} FILM`), 540, 120, { size: 58, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${books.length} frames of reading`), 540, 175, { size: 28, color: P.sub, align: 'center', weight: 400 });
-      for (let col = 0; col < 2; col++) { const fx = 150 + col * 420, fy = 215, fw = 360, fh = 1090; x.fillStyle = '#22201e'; x.fillRect(fx, fy, fw, fh);
-        x.fillStyle = P.bg; for (let t = fy + 14; t < fy + fh - 10; t += 34) { S.rrect(x, fx + 12, t, 18, 22, 4, P.bg, null); S.rrect(x, fx + fw - 30, t, 18, 22, 4, P.bg, null); }
-        for (let r = 0; r < 4; r++) { const b = page[col * 4 + r]; const ix = fx + 46, iy = fy + 18 + r * 268, iw = fw - 92, ih = 220; x.fillStyle = '#3a3633'; x.fillRect(ix, iy, iw, ih); if (!b) continue;
-          if (o.covers) { const cw = ih * .68; await S.cover(x, b, ix + (iw - cw) / 2, iy + 4, cw, ih - 8, P, { shadow: false }); } else S.text(x, b.title, ix + iw / 2, iy + ih / 2, { size: 28, color: '#f1e8da', align: 'center', maxW: iw - 30, maxLines: 3 });
-          S.text(x, `${S.md(b.finish)}  ${b.title}`, ix, iy + ih + 32, { size: 20, color: '#f2b04a', weight: 400, maxW: iw, maxLines: 1 }); } }
-      out.push(c); }
-    return out;
-  }
-};
+
 
 
 
@@ -3895,115 +3697,16 @@ Studio.reviewCard = async (x, b, P, C, Y, H, title, covers) => { const S = Studi
   const say = (b.quotes || []).find(q => q.text)?.text || ''; if (say) S.fit(x, say, tx, Y + 135, 980 - tx, H - 165, { max: 34, min: 22, color: C.ink, weight: 400, align: 'left' }); else S.text(x, '즐거운 독서였어요 📖', tx, Y + 175, { size: 28, color: C.sub, weight: 400 }); };
 
 /* ✈️ 보딩패스 */
-Studio.T.single.boarding = { name: '보딩패스', async render(o) {
-  const S = Studio, P = o.P, M = S.mix, b = o.book, C = S.tc(P); const [c, x] = S.canvas(1080, 1350, P);
-  S.text(x, S.hd(o, '책 속으로 떠난 여행'), 540, 360, { size: 56, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${S.who()}의 BOOK TRIP · ${S.dots(b.finish)}`), 540, 420, { size: 30, color: P.sub, align: 'center', weight: 400 });
-  const X = 45, Y = 470, W = 990, H = 540, SX = X + 735;
-  x.save(); x.shadowColor = 'rgba(0,0,0,.14)'; x.shadowBlur = 22; x.shadowOffsetY = 8; S.rrect(x, X, Y, W, H, 34, C.paper, null); x.restore();
-  x.save(); x.beginPath(); x.roundRect ? x.roundRect(X, Y, W, H, 34) : x.rect(X, Y, W, H); x.clip(); x.fillStyle = C.band; x.fillRect(X, Y, W, 100); x.restore();
-  S.rrect(x, X, Y, W, H, 34, null, C.line, 4);
-  x.fillStyle = P.bg; [[SX, Y], [SX, Y + H], [X, Y + H / 2], [X + W, Y + H / 2]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 22, 0, 7); x.fill(); x.strokeStyle = C.line; x.lineWidth = 4; x.stroke(); });
-  x.save(); x.setLineDash([14, 10]); x.strokeStyle = C.line; x.lineWidth = 3; x.beginPath(); x.moveTo(SX, Y + 26); x.lineTo(SX, Y + H - 26); x.stroke(); x.restore();
-  S.text(x, '✈  ' + S.hx(o, 0, 'BOARDING PASS'), X + 40, Y + 66, { size: 40, color: C.ink, spacing: 2 }); { x.font = S.F(700, 40); const tw = x.measureText('✈  ' + S.hx(o, 0, 'BOARDING PASS')).width; const sx0 = X + 60 + tw; if (sx0 < X + 600) { x.save(); x.setLineDash([6, 8]); x.strokeStyle = C.ink; x.lineWidth = 3; x.beginPath(); x.moveTo(sx0, Y + 62); x.quadraticCurveTo((sx0 + X + 690) / 2, Y + 25, X + 690, Y + 50); x.stroke(); x.restore(); } }
-  S.text(x, '✈ ' + S.hx(o, 1, 'BOOK TRIP'), SX + 127, Y + 64, { size: 28, color: C.ink, align: 'center', maxW: 230 });
-  /* 도서명 */
-  S.box(x, X + 30, Y + 125, 675, 92, 22, C); S.text(x, '📖', X + 52, Y + 184, { size: 34, color: C.ink }); S.text(x, b.title, X + 105, Y + 184, { size: 38, color: C.ink, maxW: 570, maxLines: 1 }); S.dash(x, X + 105, Y + 200, X + 680, C.faint, 2, 8);
-  /* 출발 · 도착 · 좌석 */
-  const ymd = d => S.yymmdd(d).filter(Boolean).join('  /  ') || ' /   / ';
-  S.lab(x, '출발', X + 35, Y + 265, C, 28, '(시작일)'); S.lab(x, '도착', X + 290, Y + 265, C, 28, '(완독일)'); S.lab(x, '좌석', X + 535, Y + 265, C, 28, '(쪽수)');
-  S.box(x, X + 30, Y + 285, 215, 72, 20, C); S.text(x, ymd(b.start), X + 137, Y + 333, { size: 28, color: C.ink, align: 'center' });
-  S.text(x, '✈', X + 267, Y + 335, { size: 32, color: C.line, align: 'center' });
-  S.box(x, X + 290, Y + 285, 215, 72, 20, C); S.text(x, ymd(b.finish), X + 397, Y + 333, { size: 28, color: C.ink, align: 'center' });
-  S.box(x, X + 530, Y + 285, 175, 72, 20, C); S.text(x, `${pages(b) || '—'} 쪽`, X + 690, Y + 333, { size: 30, color: C.ink, align: 'right' });
-  S.rule(x, X + 30, Y + 385, X + 705, C.faint, 2);
-  /* 게이트 */
-  S.rrect(x, X + 32, Y + 412, 92, 40, 8, C.chip, C.line, 3); S.text(x, 'GATE', X + 78, Y + 441, { size: 22, color: C.ink, align: 'center' }); x.fillStyle = C.line; x.fillRect(X + 50, Y + 452, 4, 50); x.fillRect(X + 102, Y + 452, 4, 50); x.fillRect(X + 38, Y + 500, 80, 4);
-  S.lab(x, '게이트', X + 145, Y + 438, C, 26, '(장르)'); S.box(x, X + 145, Y + 452, 360, 60, 18, C); S.text(x, b.genre || '—', X + 165, Y + 493, { size: 28, color: C.ink, maxW: 320 });
-  S.postmark(x, X + 600, Y + 470, 52, C.line, S.hx(o, 2, 'BOOK TRIP'));
-  /* 창문 + 바코드 */
-  const wx = SX + 42, wy = Y + 125, ww = 170, wh = 225; S.rrect(x, wx - 10, wy - 10, ww + 20, wh + 20, 52, C.box, C.line, 4);
-  x.save(); x.beginPath(); x.roundRect ? x.roundRect(wx, wy, ww, wh, 44) : x.rect(wx, wy, ww, wh); x.clip();
-  if (o.covers) await S.cover(x, b, wx - 10, wy - 5, ww + 20, wh + 10, P, { shadow: false }); else { const g = x.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, M(P.acc, '#9cc6ee', .6)); g.addColorStop(1, '#eaf4ff'); x.fillStyle = g; x.fillRect(wx, wy, ww, wh); x.fillStyle = 'rgba(255,255,255,.9)'; [[wx + 50, wy + 150, 26], [wx + 75, wy + 140, 30], [wx + 110, wy + 152, 22], [wx + 120, wy + 70, 18], [wx + 140, wy + 66, 22]].forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }); }
-  x.restore(); S.rrect(x, wx, wy, ww, wh, 44, null, C.line, 3);
-  S.text(x, 'BK' + (S.hash(b.id) % 900 + 100), SX + 127, Y + 395, { size: 26, color: C.ink, align: 'center' }); S.barcode(x, SX + 42, Y + 412, 170, 95, S.hash(b.id), C.ink);
-  return [c]; } };
+
 
 /* 🗂️ 도서카드 */
-Studio.T.single.catalog = { name: '도서카드', async render(o) {
-  const S = Studio, P = o.P, M = S.mix, b = o.book, C = S.tc(P); const [c, x] = S.canvas(1080, 1350, P); const tf = (sz, w = 400) => `${w} ${sz}px ${S.TYPE}`;
-  S.text(x, S.hd(o, '오늘의 도서카드'), 540, 330, { size: 54, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${S.who()}의 서재 · ${S.dots(b.finish)}`), 540, 390, { size: 30, color: P.sub, align: 'center', weight: 400 });
-  const X = 55, Y = 440, W = 970, H = 640; const card = P.dark ? M(P.paper, '#ffffff', .07) : M(P.paper, P.acc, .14), rule = P.dark ? M('#8fa8d8', P.paper, .4) : M('#7f97c9', card, .35), red = P.dark ? '#e08a7a' : M('#d06a5a', card, .2);
-  x.save(); x.shadowColor = 'rgba(0,0,0,.14)'; x.shadowBlur = 22; x.shadowOffsetY = 8; S.rrect(x, X, Y, W, H, 34, card, null); x.restore(); S.rrect(x, X, Y, W, H, 34, null, C.faint, 2);
-  /* 마스킹 테이프 */
-  x.save(); x.translate(X + W - 170, Y + 8); x.rotate(.08); x.globalAlpha = .8; x.fillStyle = M(P.acc, '#ffffff', .2); x.fillRect(-70, -22, 140, 46); x.fillStyle = M(P.acc, P.ink, .25); for (let i = -70; i < 70; i += 14) for (let j = -22; j < 24; j += 14) if (((i + j) / 14) % 2 === 0) x.fillRect(i, j, 7, 7); x.restore();
-  x.font = tf(36, 700); x.fillStyle = C.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText('📖  ' + S.hx(o, 0, 'LIBRARY CATALOG CARD'), X + W / 2, Y + 88); S.dash(x, X + 270, Y + 104, X + W - 230, C.ink, 2, 6);
-  const rows = [Y + 140, Y + 225, Y + 310, Y + 480, Y + 565]; rows.forEach(ry => S.rule(x, X + 4, ry, X + W - 4, rule, 2)); x.fillStyle = red; x.fillRect(X + 205, Y + 140, 3, H - 160);
-  const lab = (t, ry) => { x.font = tf(30, 700); x.fillStyle = C.ink; x.textAlign = 'left'; x.fillText(t, X + 32, ry); };
-  lab('Call No.', Y + 195); lab('Author', Y + 280); lab('Title', Y + 365); lab('Pages', Y + 535);
-  S.text(x, S.call(b), X + 235, Y + 196, { size: 36, color: C.ink }); S.text(x, b.author || '', X + 235, Y + 281, { size: 36, color: C.ink, maxW: W - 280, maxLines: 1 });
-  S.text(x, b.title, X + 235, Y + 366, { size: 40, color: C.ink, maxW: W - 280, maxLines: 2, lh: 1.5 }); S.text(x, `${pages(b) || '—'} p.`, X + 235, Y + 536, { size: 36, color: C.ink });
-  S.text(x, `${S.dots(b.start)} ~ ${S.dots(b.finish)}`, X + 235, Y + 615, { size: 26, color: C.sub, weight: 400 });
-  x.fillStyle = P.bg; x.beginPath(); x.arc(X + W / 2 + 60, Y + H - 62, 30, 0, 7); x.fill(); x.strokeStyle = C.faint; x.lineWidth = 2; x.stroke();
-  S.postmark(x, X + W - 150, Y + H - 82, 58, red, S.hx(o, 1, 'LIBRARY'));
-  x.font = S.F(400, 30); x.fillStyle = M(P.acc, P.ink, .2); x.fillText('✦', X + 50, Y + 70); x.fillText('♡', X + W - 70, Y + 95);
-  return [c]; } };
+
 
 /* 💊 독서 처방전 (봉투) */
-Studio.T.single.rxcard = { name: '독서 처방전', async render(o) {
-  const S = Studio, P = o.P, M = S.mix, b = o.book, C = S.tc(P); const [c, x] = S.canvas(1080, 1350, P);
-  const X = 95, Y = 40, W = 890, H = 1270; x.save(); x.shadowColor = 'rgba(0,0,0,.15)'; x.shadowBlur = 24; x.shadowOffsetY = 10; S.rrect(x, X, Y, W, H, 18, C.paper, null); x.restore();
-  x.fillStyle = M(C.paper, P.dark ? '#000000' : P.line, .08); x.beginPath(); x.moveTo(X, Y + 18); x.lineTo(X + 30, Y + 130); x.lineTo(X + W - 30, Y + 130); x.lineTo(X + W, Y + 18); x.closePath(); x.fill(); S.rule(x, X + 30, Y + 130, X + W - 30, C.faint, 2);
-  S.text(x, '✚', 540, Y + 205, { size: 54, color: C.line, align: 'center' }); S.text(x, S.hx(o, 0, '독 서 처 방 전'), 540, Y + 258, { size: 28, color: C.ink, align: 'center' });
-  S.rrect(x, X + 40, Y + 235, W - 80, H - 275, 26, null, C.line, 2); x.fillStyle = C.paper; x.fillRect(420, Y + 225, 240, 22); S.text(x, S.hx(o, 0, '독 서 처 방 전'), 540, Y + 258, { size: 28, color: C.ink, align: 'center' });
-  /* 제목 띠 */
-  const bx = X + 90, by = Y + 290, bw = W - 180, bh = 125; S.rrect(x, bx, by, bw, bh, 60, C.chip, C.line, 3); [bx, bx + bw].forEach(ex => { x.beginPath(); x.arc(ex, by + bh / 2, 34, 0, 7); x.fillStyle = C.chip; x.fill(); x.strokeStyle = C.line; x.lineWidth = 3; x.stroke(); });
-  x.fillStyle = C.chip; x.fillRect(bx - 4, by + 4, 40, bh - 8); x.fillRect(bx + bw - 36, by + 4, 40, bh - 8);
-  S.text(x, S.hd(o, `${+(b.finish || today()).slice(5, 7)}월 처방 도서`), 540, by + 85, { size: 62, color: C.ink, align: 'center', maxW: bw - 40 });
-  /* 처방 내용 */
-  const ry = Y + 445; S.rrect(x, X + 70, ry, W - 140, 90, 18, C.box, C.line, 2); S.rrect(x, X + 70, ry, 190, 90, 18, C.chip, null); S.rrect(x, X + 70, ry, W - 140, 90, 18, null, C.line, 2);
-  S.text(x, '처방 내용', X + 165, ry + 56, { size: 28, color: C.ink, align: 'center' }); S.text(x, S.hd2(o, S.dose(b)) + '  📖', X + 260 + (W - 140 - 190) / 2, ry + 60, { size: 40, color: C.ink, align: 'center', maxW: W - 360 });
-  /* 도서명 + 독서 기록 */
-  const ty = ry + 120, th = 520; S.rrect(x, X + 70, ty, W - 140, th, 22, null, C.line, 2);
-  S.rrect(x, X + 95, ty + 30, 150, 70, 18, C.chip, null); S.text(x, '도서명', X + 170, ty + 75, { size: 28, color: C.ink, align: 'center' });
-  S.text(x, b.title, X + 275, ty + 80, { size: 40, color: C.ink, maxW: W - 380, maxLines: 1 }); S.dash(x, X + 275, ty + 108, X + W - 100, C.faint, 2, 8); S.rule(x, X + 70, ty + 140, X + W - 70, C.line, 2);
-  S.rrect(x, X + 95, ty + 175, 150, 110, 18, C.chip, null); S.text(x, '독서 기록', X + 170, ty + 222, { size: 26, color: C.ink, align: 'center' }); S.text(x, '(메모)', X + 170, ty + 260, { size: 24, color: C.ink, align: 'center', weight: 400 });
-  x.save(); x.setLineDash([7, 6]); S.rrect(x, X + 270, ty + 165, W - 360, th - 190, 20, null, C.faint, 2); x.restore();
-  let mx = X + 295; if (o.covers) { await S.cover(x, b, mx, ty + 190, 160, 240, P, { shadow: true }); mx += 185; }
-  const say = (b.quotes || []).find(q => q.text)?.text || ''; if (say) S.fit(x, say, mx, ty + 190, X + W - 115 - mx, th - 240, { max: 34, min: 22, color: C.ink, weight: 400, align: 'left' }); else S.text(x, b.rating ? S.stars(b.rating) : '꾸준히 복용하세요', mx, ty + 240, { size: 30, color: C.sub, weight: 400 });
-  /* 복용 기간 */
-  const py = ty + th + 30; S.rrect(x, X + 70, py, W - 140, 82, 22, C.box, C.line, 2); S.rrect(x, X + 75, py + 5, 200, 72, 18, C.chip, null);
-  S.text(x, '복용 기간', X + 175, py + 52, { size: 28, color: C.ink, align: 'center' }); S.text(x, `${S.yymmdd(b.start).join(' / ')}  ~  ${S.yymmdd(b.finish).join(' / ')}`, X + 290 + (W - 360) / 2, py + 54, { size: 32, color: C.ink, align: 'center' });
-  return [c]; } };
+
 
 /* ☕ 스탬프 쿠폰 (기간) — 10권마다 한 장, 한 페이지에 두 장 */
-Studio.T.receipt.coupon = { name: '스탬프 쿠폰', desc: '완독 도장 10칸 · 다 채우면 무료 한 권', async render(o) {
-  const S = Studio, P = o.P, M = S.mix, books = o.books, C = S.tc(P); const out = []; const slots = S.rows(books, 10); const pgs = []; for (let i = 0; i < slots.length; i += 2) pgs.push(slots.slice(i, i + 2));
-  for (let p = 0; p < pgs.length; p++) { const [c, x] = S.canvas(1080, 1350, P);
-    S.text(x, S.hd(o, `${o.r.dot} 완독 쿠폰`), 540, 105, { size: 50, color: P.ink, align: 'center' }); S.text(x, S.hd2(o, `${S.who()} · ${books.length}권 완독`), 540, 152, { size: 28, color: P.sub, align: 'center', weight: 400 });
-    for (let q = 0; q < pgs[p].length; q++) { const page = pgs[p][q], X = 50, Y = 195 + q * 570, W = 980, H = 530, no = (p * 2 + q);
-      /* 꽃잎 테두리 */
-      const rr = 20; const edge = []; for (let t = X + rr; t <= X + W - rr; t += rr * 2) edge.push([t, Y + rr], [t, Y + H - rr]); for (let t = Y + rr; t <= Y + H - rr; t += rr * 2) edge.push([X + rr, t], [X + W - rr, t]);
-      x.fillStyle = C.line; edge.forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, rr + 3, 0, 7); x.fill(); }); x.fillStyle = C.band; edge.forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fill(); }); x.fillRect(X + rr, Y + rr, W - rr * 2, H - rr * 2);
-      x.globalAlpha = .25; x.fillStyle = M(C.band, '#ffffff', .6); for (let i = X + rr; i < X + W - rr; i += 28) for (let j = Y + rr; j < Y + H - rr; j += 28) if (((i - X) / 28 + (j - Y) / 28) % 2 < 1) x.fillRect(i, j, 14, 14); x.globalAlpha = 1;
-      S.rrect(x, X + 40, Y + 120, W - 80, H - 160, 22, C.paper, C.line, 3);
-      /* 리본 제목 */
-      const rx = 540; x.fillStyle = C.chip; x.strokeStyle = C.line; x.lineWidth = 3; [[-1], [1]].forEach(([sg]) => { x.beginPath(); x.moveTo(rx + sg * 230, Y + 55); x.lineTo(rx + sg * 300, Y + 50); x.lineTo(rx + sg * 275, Y + 85); x.lineTo(rx + sg * 300, Y + 118); x.lineTo(rx + sg * 225, Y + 112); x.closePath(); x.fill(); x.stroke(); });
-      S.rrect(x, rx - 245, Y + 35, 490, 82, 14, M(C.paper, C.chip, .3), C.line, 3); S.text(x, '📖 완독 스탬프 쿠폰', rx, Y + 92, { size: 40, color: C.ink, align: 'center' });
-      S.text(x, '📚', X + 95, Y + 95, { size: 50, align: 'center' }); S.text(x, '☕', X + W - 95, Y + 95, { size: 50, align: 'center' });
-      /* 칸 10개 */
-      for (let i = 0; i < 10; i++) { const cx = X + 135 + (i % 5) * 140, cy = Y + 235 + Math.floor(i / 5) * 160, r = 58; const b = page[i];
-        x.save(); x.setLineDash([8, 6]); x.strokeStyle = C.line; x.lineWidth = 2.5; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.restore();
-        if (!b) { S.text(x, String(no * 10 + i + 1), cx, cy + 14, { size: 38, color: C.faint, align: 'center' }); continue; }
-        if (o.covers) { x.save(); x.beginPath(); x.arc(cx, cy, r - 4, 0, 7); x.clip(); await S.cover(x, b, cx - r, cy - r * 1.35, r * 2, r * 2.9, P, { shadow: false }); x.restore(); S.doneStamp(x, cx + r * .55, cy + r * .55, r * .55, C.red, { rot: ((S.hash(b.id) % 30) - 15) / 100 }); }
-        else S.doneStamp(x, cx, cy, r - 2, C.red, { sub: S.md(b.finish), rot: ((S.hash(b.id) % 30) - 15) / 100 }); }
-      /* 오른쪽: 무료 한 권 */
-      x.save(); x.setLineDash([8, 7]); x.strokeStyle = C.line; x.lineWidth = 2.5; x.beginPath(); x.moveTo(X + 770, Y + 150); x.lineTo(X + 770, Y + H - 70); x.stroke(); x.restore();
-      const gx = X + 855; x.fillStyle = M(C.chip, '#ffffff', .2); [[-45, -20, 48], [0, -40, 55], [45, -18, 48], [-30, 30, 50], [30, 30, 50]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(gx + dx, Y + 300 + dy, r, 0, 7); x.fill(); });
-      S.text(x, '👑', gx, Y + 230, { size: 36, align: 'center' }); S.text(x, '10권 완독 시', gx, Y + 295, { size: 26, color: C.ink, align: 'center' }); S.text(x, '무료 한 권!', gx, Y + 335, { size: 30, color: C.ink, align: 'center' }); S.text(x, '🎁', gx, Y + 415, { size: 44, align: 'center' });
-      if (page.length >= 10) S.doneStamp(x, gx, Y + 300, 72, C.red, { text: '참 잘했어요!', rot: -.2, alpha: .85 });
-      S.text(x, `No.${pad(no + 1)}`, X + W - 60, Y + H - 52, { size: 20, color: C.sub, align: 'right', weight: 400 }); }
-    S.text(x, S.ins(), 540, 1330, { size: 24, color: P.sub, align: 'center', weight: 400 }); out.push(c); }
-  return out; } };
+
 
 /* ✏️ 양식 안 문구 칸 (설정 창에 나와요) */
 Studio.EXTRA = { boarding: [['티켓 제목', 'BOARDING PASS'], ['오른쪽 칸 제목', 'BOOK TRIP'], ['소인 글자', 'BOOK TRIP']],
