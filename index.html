@@ -12618,7 +12618,7 @@ Backup.healthCheck = async () => { toast('기록을 살펴보는 중이에요…
    ========================================================= */
 /* 📮 12월 서평단·서포터즈 발표 일정 (한 번만 넣어요 · 나중에 지우면 다시 안 생겨요) */
 const RV_SEED = () => {
-  const R = SET().reading; if (R.rvSeedV1) return;
+  const R = SET().reading; if (R.rvSeedV2) return;
   const items = [
     ['2026-12-21', '이상한 몸들의 사정', '텍스티'], ['2026-12-21', '월든에서 건져 올린 삶의 문장들', '리프레시'],
     ['2026-12-21', '단단한 내가 되어가는 시간', '리프레시'], ['2026-12-21', '삶은 해석이다', '사유와공감'],
@@ -12632,10 +12632,11 @@ const RV_SEED = () => {
   const L = D.reviewApps || (D.reviewApps = []);
   let n = 0;
   items.forEach(([d, title, pub], i) => {
-    if (L.some(a => a.title === title && a.resultDate === d)) return;
+    const old = L.find(a => a.title === title && a.resultDate === d);
+    if (old) { if (old.status !== '신청함' && old.status !== '선정' && old.status !== '미선정') { old.status = '신청함'; n++; } return; }
     L.push({ id: 'pub1221x' + String(i).padStart(2, '0'), applyDate: '', status: '신청함', title, source: pub, resultDate: d, why: '', link: '', where: [], mission: '', dueDate: '' }); n++;
   });
-  R.rvSeedV1 = true;
+  R.rvSeedV2 = true;
   if (n) { Store.save('reviewApps'); } Store.save('settings');
 };
 App.start().then(() => { try { RV_SEED(); } catch (e) { console.warn(e); } }).catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
