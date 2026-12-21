@@ -8333,7 +8333,7 @@ Pages['reading/bookcal'] = el => {
       : empty(V.day ? '이날 완독한 책이 없어요' : '이 달엔 완독 기록이 없어요', '📚'))); };
 /* 💾 독서 달력 이미지로 저장 (표지가 쌓인 그대로 · 테마 색) */
 BookCal.save = async () => { const V = BookCal.v, ym = V.ym || today().slice(0, 7); toast('이미지를 만드는 중이에요…');
-  const cs = getComputedStyle(document.body); const v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d; const C = { bg: v('--bg', '#f6efe4'), card: v('--card', '#fffaf3'), paper: v('--paper', '#fbf4e8'), line: v('--line', '#e8dccb'), ink: v('--ink', '#3c3020'), muted: v('--muted', '#9a8a74'), acc: v('--accent-ink', '#a8754a'), accS: v('--accent-s', '#f1dfc9') };
+  const cs = getComputedStyle(document.body); const v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d; const C = { bg: '#fde9b5', card: '#fffaf0', paper: '#fffaf0', line: '#c9a46a', ink: '#4a2c0a', muted: '#8a6a3a', acc: '#a8754a', accS: '#f6dfa6' };
   const font = v('--font', 'sans-serif'); const first = parseD(ym + '-01'), last = +addDays(addMonths(ym + '-01', 1), -1).slice(8), lead = first.getDay(); const rowsN = Math.ceil((lead + last) / 7);
   const fin = D.books.filter(b => b.status === '완독' && (b.finish || '').startsWith(ym)); const byDay = groupBy(fin, b => b.finish.slice(0, 10)); const pages = sum(fin, b => num(b.total) || num(b.page));
   const W = 1080, pad = 48, cw = (W - pad * 2) / 7, ch = 190, top = 196, H = top + 44 + rowsN * ch + 70;
@@ -8351,7 +8351,6 @@ BookCal.save = async () => { const V = BookCal.v, ym = V.ym || today().slice(0, 
     const cvW = Math.min(76, w * .55), cvH = cvW * 1.5, shown = bs.slice(0, 3); const off = shown.length > 1 ? 26 : 0; const sx = X + (w - cvW - off * (shown.length - 1)) / 2;
     for (let i = shown.length - 1; i >= 0; i--) { x.save(); const cx = sx + i * off + cvW / 2, cy = Y + hh - 16 - cvH / 2; x.translate(cx, cy); x.rotate(i === 1 ? .06 : i === 2 ? -.06 : 0); try { await Studio.cover(x, shown[i], -cvW / 2, -cvH / 2, cvW, cvH, P, { shadow: true }); } catch { } x.restore(); }
     if (bs.length > 3) T('+' + (bs.length - 3), X + w - 14, Y + hh - 12, 18, C.acc, 800, 'right'); }
-  T('진의 기록장', W - pad - 8, H - 46, 20, C.muted, 600, 'right');
   c.toBlob(b => { download(`독서달력_${ym}.png`, b); toast('💾 독서 달력을 이미지로 저장했어요'); }, 'image/png'); };
 const pad2 = n => String(n).padStart(2, '0');
 { const P = Pages['reading/bookcal']; Pages['reading/bookcal'] = el => { P(el); const a = el.querySelector('.page-head .actions'); if (a) a.append(h('button', { class: 'btn primary', onclick: () => BookCal.save() }, '💾 이미지 저장')); }; }
