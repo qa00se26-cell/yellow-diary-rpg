@@ -12205,6 +12205,26 @@ const RV_SEED = () => {
   R.rvSeedV2 = true;
   if (n) { Store.save('reviewApps'); } Store.save('settings');
 };
+/* 12/22 추가 발표 3건 (신청함) — 같은 제목·발표일이 이미 있으면 건너뛰어요 */
+const RV_SEED3 = () => {
+  const R = SET().reading; if (R.rvSeedV3) return;
+  const items = [['2026-12-24', '완전 휴식', '비타북스'], ['2026-12-24', '삶을 회계하다', 'Play It Again, Books'], ['2026-12-28', '아주 작은 휴식의 기술', '현대지성']];
+  const L = D.reviewApps || (D.reviewApps = []); let n = 0;
+  items.forEach(([d, title, pub], i) => {
+    if (L.some(a => a.title === title && a.resultDate === d)) return;
+    L.push({ id: 'pub1222x' + String(i).padStart(2, '0'), applyDate: '', status: '신청함', title, source: pub, resultDate: d, why: '', link: '', where: [], mission: '', dueDate: '' }); n++;
+  });
+  R.rvSeedV3 = true;
+  if (n) Store.save('reviewApps'); Store.save('settings');
+};
+/* 'AI 시대, 인간은 무엇을 결정하는가' 발표일은 미정(개별 문자)이라 날짜를 비워요 — 한 번만 */
+const RV_FIX = () => {
+  const R = SET().reading; if (R.rvFixV1) return;
+  let n = 0;
+  (D.reviewApps || []).forEach(a => { if (a.title === 'AI 시대, 인간은 무엇을 결정하는가' && a.resultDate === '2026-12-22') { a.resultDate = ''; n++; } });
+  R.rvFixV1 = true;
+  if (n) Store.save('reviewApps'); Store.save('settings');
+};
 /* 🏆 서평단 일정으로만 있던 당첨 건을 신청 내역(선정)에도 한 번 옮겨요 (이미 연결된 건·같은 제목은 건너뛰어요) */
 const RV_MIG = () => {
   const R = SET().reading; if (R.rvMigV1) return;
@@ -12220,7 +12240,7 @@ const RV_MIG = () => {
   if (n) { Store.save('reviewApps'); Store.save('events'); }
   Store.save('settings');
 };
-App.start().then(() => { try { RV_SEED(); RV_MIG(); } catch (e) { console.warn(e); } }).catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
+App.start().then(() => { try { RV_SEED(); RV_SEED3(); RV_FIX(); RV_MIG(); } catch (e) { console.warn(e); } }).catch(e => { console.error(e); document.getElementById('app').innerHTML = '<div style="padding:40px;font-family:sans-serif">⚠️ 사이트를 여는 중 문제가 생겼어요: ' + esc(e.message) + '<br><br>브라우저의 저장 공간(IndexedDB)을 쓸 수 없는 환경일 수 있어요. 일반 창에서 열어 주세요.</div>'; });
 
 /* 창을 닫거나 다른 앱으로 넘어갈 때 아직 안 써진 기록을 바로 저장해요 */
 { const flush = () => { try { if (Store.dirty.size) Store.flushNow(); } catch { } }; addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); }); }
