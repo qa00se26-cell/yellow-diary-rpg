@@ -3592,7 +3592,7 @@ Write.SECS = [
 Write.LISTS = { copy: 'copyList', quotes: 'quoteList' };
 Write.lists = w => { if (!w.copyList) { w.copyList = String(w.copy || '').trim() ? [{ text: String(w.copy).trim(), page: '' }] : []; } if (!w.quoteList) { w.quoteList = String(w.quotes || '').split('\n').map(x => x.trim()).filter(Boolean).map(text => ({ text, page: '' })); } return w; };
 Write.norm = t => String(t || '').replace(/[\s\-·:,.!?'"“”‘’()\[\]{}<>~…]/g, '');
-Write.isReview = b => D.events.some(e => e.category === '서평단' && Write.norm(e.title).includes(Write.norm(b.title)) && Write.norm(b.title).length > 1);
+Write.isReview = b => D.events.some(e => e.category === '서평단' && Write.norm(e.title).includes(Write.norm(b.title)) && Write.norm(b.title).length > 1) || (D.reviewApps || []).some(a => Write.norm(a.title).includes(Write.norm(b.title)) && Write.norm(b.title).length > 1);
 Write.tags = b => {
   const s = SET().reading; const w = b.write || {}; const t = w.tags || {};
   const aus = String(b.author || '').split(/[,·&/]/).map(a => Write.norm(a.replace(/\(.*?\)|지음|옮김|글|그림/g, ''))).filter(Boolean); /* #책제목_작가명 (작가마다) */
@@ -11970,7 +11970,7 @@ DayPages.goalCalc = () => {
   const T = today(), MC = Reading.MONTH_CAT;
   const mEnd = addDays(addMonths(T.slice(0, 7) + '-01', 1), -1);
   const daysLeft = Math.max(1, Math.round((parseD(mEnd) - parseD(T)) / 864e5) + 1);
-  const xs = D.books.filter(b => (b.status === '읽는 중' || ((b.shelfCats || []).includes(MC) && !['완독', '중단'].includes(b.status)))
+  const xs = D.books.filter(b => (b.status === '읽는 중' || ((((b.shelfCats || []).includes(MC)) || b.soon != null) && !['완독', '중단'].includes(b.status)))
     && b.loan?.state !== 'back' && !Reading.notRecv?.(b));
   const parts = {}; let tot = 0, left = 0, nR = 0, nM = 0;
   for (const b of xs) {
@@ -11982,7 +11982,7 @@ DayPages.goalCalc = () => {
     if (n > 0) { parts[b.id] = n; tot += n; b.status === '읽는 중' ? nR++ : nM++; }
   }
   if (!tot) return null;
-  return { n: tot, parts, src: `남은 ${fmtN(left)}쪽 ÷ 이달 남은 ${daysLeft}일 (읽는 중 ${nR}권 + 📋 이달에 읽을 책 ${nM}권)` };
+  return { n: tot, parts, src: `남은 ${fmtN(left)}쪽 ÷ 이달 남은 ${daysLeft}일 (읽는 중 ${nR}권 + 📋 이달·🔜 곧 읽을 책 ${nM}권)` };
 };
 /* 독서 계획 화면의 「오늘 읽을 것」 쪽수도 오늘 목표와 같은 숫자로 */
 { const AP = Reading.autoPlan; Reading.autoPlan = o => { const rows = AP(o); try { const T = today(); DayPages.goal(); const S = SET().reading.dayGoalSnap; const PT = S?.date === T ? S.parts || {} : {};
