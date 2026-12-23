@@ -3592,7 +3592,8 @@ Write.SECS = [
 Write.LISTS = { copy: 'copyList', quotes: 'quoteList' };
 Write.lists = w => { if (!w.copyList) { w.copyList = String(w.copy || '').trim() ? [{ text: String(w.copy).trim(), page: '' }] : []; } if (!w.quoteList) { w.quoteList = String(w.quotes || '').split('\n').map(x => x.trim()).filter(Boolean).map(text => ({ text, page: '' })); } return w; };
 Write.norm = t => String(t || '').replace(/[\s\-·:,.!?'"“”‘’()\[\]{}<>~…]/g, '');
-Write.isReview = b => D.events.some(e => e.category === '서평단' && Write.norm(e.title).includes(Write.norm(b.title)) && Write.norm(b.title).length > 1) || (D.reviewApps || []).some(a => Write.norm(a.title).includes(Write.norm(b.title)) && Write.norm(b.title).length > 1);
+Write.sameBook = (t, u) => { const a = Write.norm(t), c = Write.norm(u); return a.length > 1 && c.length > 1 && (a === c || a.includes(c) || c.includes(a)); };
+Write.isReview = b => D.events.some(e => e.category === '서평단' && Write.sameBook(e.title, b.title)) || (D.reviewApps || []).some(a => Write.sameBook(a.title, b.title));
 Write.tags = b => {
   const s = SET().reading; const w = b.write || {}; const t = w.tags || {};
   const aus = String(b.author || '').split(/[,·&/]/).map(a => Write.norm(a.replace(/\(.*?\)|지음|옮김|글|그림/g, ''))).filter(Boolean); /* #책제목_작가명 (작가마다) */
