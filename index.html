@@ -1601,7 +1601,7 @@ const DIARY2_IMG = 'data:image/webp;base64,UklGRiL2AABXRUJQVlA4WAoAAAAQAAAAcgYAn
 </script>
 <script>
 const APP_VERSION='2026.12.31 인스타 독서결산';
-const APP_BUILT='2026-12-31 09:43'; /* 작업을 끝낸 시각 (한국 시간) · 파일을 새로 줄 때마다 바꿔요 */
+const APP_BUILT='2026-12-31 09:58'; /* 작업을 끝낸 시각 (한국 시간) · 파일을 새로 줄 때마다 바꿔요 */
 'use strict';
 /* =========================================================
    1. 기본 도구
@@ -13022,7 +13022,8 @@ const Recap = {
   t(k) { const v = this.S().txt[k]; return v != null && String(v).trim() !== '' ? v : this.TXT[k]; },
   key() { const s = this.S(); return s.mode === 'y' ? s.year : s.month; },
   P() { const s = this.S(), k = this.key(), box = s.mode === 'y' ? s.y : s.m; box[k] ||= {}; const p = box[k]; p.picks ||= []; p.off ||= []; p.order ||= []; p.sort ||= 'finish'; return p; },
-  books() { const k = this.key(); return D.books.filter(b => b.status === '완독' && (b.finish || '').startsWith(k)).sort((a, b) => (a.finish || '').localeCompare(b.finish || '')); },
+  /* 12/31: 만화·웹툰은 빼요 (완독 권수·통계와 같은 기준 isComic) */
+  books() { const k = this.key(); return D.books.filter(b => b.status === '완독' && !isComic(b) && (b.finish || '').startsWith(k)).sort((a, b) => (a.finish || '').localeCompare(b.finish || '')); },
   ri: b => Rating.of(b),
   pct: (n, t) => t ? Math.round(n / t * 100) : 0,
   pctT(n, t) { const v = this.pct(n, t); return n && !v ? '1% 미만' : v + '%'; },
