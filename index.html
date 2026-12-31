@@ -1601,7 +1601,7 @@ const DIARY2_IMG = 'data:image/webp;base64,UklGRiL2AABXRUJQVlA4WAoAAAAQAAAAcgYAn
 </script>
 <script>
 const APP_VERSION='2026.12.31 인스타 독서결산';
-const APP_BUILT='2026-12-31 09:13'; /* 작업을 끝낸 시각 (한국 시간) · 파일을 새로 줄 때마다 바꿔요 */
+const APP_BUILT='2026-12-31 09:43'; /* 작업을 끝낸 시각 (한국 시간) · 파일을 새로 줄 때마다 바꿔요 */
 'use strict';
 /* =========================================================
    1. 기본 도구
@@ -2503,8 +2503,8 @@ Pages['reading/shelf'] = el => {
     h('button', { class: 'btn' + (SEL ? ' primary' : ''), onclick: () => { Reading.sel = SEL ? null : new Set(); redraw(); } }, SEL ? '선택 끝내기' : '☑️ 여러 권 선택'),
     (() => { const n = Reading.tidyCount(); return h('button', { class: 'btn', title: '예스24로 정보 채우기 · 장르 정리 · 작가 이름 정리', onclick: () => Reading.tidyMenu(list, SEL, redraw) }, '🧹 책장 정리' + (n ? ` ${n}` : '')); })(),
     h('button', { class: 'btn', title: '엑셀로 가져오기 · 내보내기', onclick: () => Reading.sheetMenu(list) }, '📁 엑셀'),
-    h('button', { class: 'btn', onclick: () => Yes24.openSearch('', it => Reading.edit(null, Yes24.toBook(it))) }, '🔎 예스24로 추가'),
-    h('button', { class: 'btn primary', onclick: () => Reading.edit() }, '+ 책 추가')]));
+    h('button', { class: 'btn primary', onclick: () => Reading.edit() }, '+ 책 추가'),
+    h('button', { class: 'btn', 'data-keep': '1', onclick: () => Yes24.openSearch('', it => Reading.edit(null, Yes24.toBook(it))) }, '🔎 예스24로 추가')]));
   el.append(h('div', { class: 'card mb' },
     h('div', { class: 'row' }, searchBox(v.q, q => { v.q = q; v.limit = 120; const pos = scrollY; redraw(); scrollTo(0, pos); setTimeout(() => { const i = $('.search input', el); i?.focus(); i?.setSelectionRange(99, 99); }); }, '제목·저자·출판사·감상 검색'),
       sel([['recent', '최근 읽은 순'], ['added', '등록 순'], ['title', '제목 순'], ['rating', '⭐ 별점 높은 순']], v.sort, x => set('sort', x), { style: { width: 'auto' } })),
@@ -12718,7 +12718,7 @@ const Tidy = {
   nav: b => { const t = (b.textContent || '').trim(); return /^[‹›◀▶←→<>]$/.test(t) || ['이번 달', '이번 주', '오늘', '오늘로', '올해', '이전', '다음'].includes(t) || b.classList.contains('icon') || t.length <= 1; },
   acts(box) { if (!box || box.dataset.tidy === '1') return; const btns = [...box.children].filter(x => (x.tagName === 'BUTTON' || (x.tagName === 'A' && x.classList.contains('btn'))) && !x.classList.contains('ph-more-btn') && !Tidy.nav(x));
     if (btns.length <= Tidy.MAX) return; box.dataset.tidy = '1';
-    const keep = new Set(btns.filter(b => b.classList.contains('primary'))); for (const b of btns) { if (keep.size >= 2) break; if (!keep.has(b)) keep.add(b); }
+    const keep = new Set(btns.filter(b => b.classList.contains('primary') || b.dataset.keep)); /* data-keep: 항상 밖에 둬요 (예스24로 추가 등) */ for (const b of btns) { if (keep.size >= 2) break; if (!keep.has(b)) keep.add(b); }
     const rest = btns.filter(b => !keep.has(b)); if (!rest.length) return;
     const pop = h('div', { class: 'ph-more', role: 'menu' }); rest.forEach(b => { b.classList.add('ph-item'); b.classList.remove('sm'); pop.append(b); });
     const wrap = h('div', { class: 'ph-wrap' }); const more = h('button', { class: 'btn ph-more-btn' + (box.closest('.card-head') ? ' sm ghost' : ''), title: '더 보기', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: ev => { ev.stopPropagation(); const open = !wrap.classList.contains('open'); document.querySelectorAll('.ph-wrap.open').forEach(w => { w.classList.remove('open'); w.firstChild?.setAttribute('aria-expanded', 'false'); }); if (open) { wrap.classList.add('open'); more.setAttribute('aria-expanded', 'true'); } } }, '⋯');
@@ -12845,8 +12845,8 @@ const RCard = {
   /* 큰 따옴표: 보이는 모양의 위쪽(top)·높이(hgt) 기준으로 그려요 */
   quoteMark(x, X, top, hgt) { x.save(); this.font(x, 700, 100); x.textAlign = 'left'; const m = x.measureText('“'); const vh = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) || 40; const sz = 100 * hgt / vh;
     this.font(x, 700, sz); const m2 = x.measureText('“'); x.fillStyle = this.QT; x.fillText('“', X + (m2.actualBoundingBoxLeft || 0), top + (m2.actualBoundingBoxAscent || sz * .7)); x.restore(); },
-  star(x, cx, cy, r, fill) { const path = () => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); };
-    x.save(); path(); x.strokeStyle = this.YEL; x.lineWidth = 3; x.lineJoin = 'round'; x.stroke(); if (fill > 0) { x.save(); x.beginPath(); x.rect(cx - r, cy - r, fill >= 1 ? r * 2 : r, r * 2); x.clip(); path(); x.fillStyle = this.YEL; x.fill(); x.restore(); } x.restore(); },
+  star(x, cx, cy, r, fill, col = this.YEL) { const path = () => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); };
+    x.save(); path(); x.strokeStyle = col; x.lineWidth = 3; x.lineJoin = 'round'; x.stroke(); if (fill > 0) { x.save(); x.beginPath(); x.rect(cx - r, cy - r, fill >= 1 ? r * 2 : r, r * 2); x.clip(); path(); x.fillStyle = col; x.fill(); x.restore(); } x.restore(); },
 
   /* 1장: 피드 썸네일 */
   cover(b, w) { const R = this.R(), [c, x] = this.can(), W = this.W;
@@ -12876,8 +12876,8 @@ const RCard = {
     const LX = 230, VX = 420; for (const [k, ls] of rowL) { this.put(x, [k], LX, y + rowSz, rowSz, 700, this.INK, 'left', 1); this.put(x, ls, VX, y + rowSz, rowSz, 400, '#222', 'left', 1.35); y += rowGap + (ls.length - 1) * rowSz * 1.35; }
     if (showStar) { y += 50; const r = 26, gap = 64; this.font(x, 400, 40); const tw = rt ? x.measureText(rt.toFixed(1) + ' / 5').width : 0; const lw = b.life ? 56 + x.measureText('인생책').width : 0;
       const totalW = (rt ? 4 * gap + 2 * r + 28 + tw : 0) + (rt && b.life ? 44 : 0) + lw; let sx = W / 2 - totalW / 2 + r;
-      if (rt) { for (let i = 1; i <= 5; i++) this.star(x, sx + (i - 1) * gap, y, r, rt >= i ? 1 : rt >= i - .5 ? .5 : 0); this.put(x, [rt.toFixed(1) + ' / 5'], sx + 4 * gap + r + 28, y + 14, 40, 400, '#222', 'left', 1); sx += 4 * gap + 2 * r + 28 + tw + 44; }
-      if (b.life) { const Y0 = this.YEL; this.YEL = Rating.BLUE; this.star(x, sx, y, r, 1); this.YEL = Y0; this.put(x, ['인생책'], sx + r + 16, y + 14, 40, 700, Rating.BLUE, 'left', 1); } }
+      if (rt) { for (let i = 1; i <= 5; i++) this.star(x, sx + (i - 1) * gap, y, r, rt >= i ? 1 : rt >= i - .5 ? .5 : 0, b.life ? Rating.BLUE : this.YEL); this.put(x, [rt.toFixed(1) + ' / 5'], sx + 4 * gap + r + 28, y + 14, 40, 400, '#222', 'left', 1); sx += 4 * gap + 2 * r + 28 + tw + 44; }
+      if (b.life) { this.star(x, sx, y, r, 1, Rating.BLUE); this.put(x, ['인생책'], sx + r + 16, y + 14, 40, 700, Rating.BLUE, 'left', 1); } }
     return c; },
 
   /* 3장~: 문장 (길면 다음 장으로) */
@@ -13031,7 +13031,8 @@ const Recap = {
   head(x, text, y = 160) { const M = this.M; RCard.font(x, 700, 64); x.fillStyle = '#111'; x.textAlign = 'left'; x.fillText(text, M, y); const w = x.measureText(text).width; x.fillRect(M + w + 34, y - 22, this.W - M - (M + w + 34), 2); },
   hline(x, y, x1 = this.M, x2 = this.W - this.M, lw = 2) { x.fillStyle = '#111'; x.fillRect(x1, y, x2 - x1, lw); },
   chip(x, text, cx, y, sz, center = true) { RCard.font(x, 400, sz); const w = x.measureText(text).width + sz * 1.1, hh = sz * 1.7; const X = center ? cx - w / 2 : cx; x.fillStyle = this.BT; x.fillRect(X, y, w, hh); RCard.put(x, [text], X + w / 2, y + hh * .68, sz, 400, '#222', 'center', 1); return w; },
-  stars(x, n, X, y, r, gap) { for (let i = 1; i <= 5; i++) RCard.star(x, X + (i - 1) * gap, y, r, n >= i ? 1 : n >= i - .5 ? .5 : 0); return 4 * gap + 2 * r; },
+  /* 인생책(💙)이면 파란 별 · 별점이 없어도 파란 별 하나 */
+  stars(x, n, X, y, r, gap, b) { const col = b?.life ? Rating.BLUE : RCard.YEL; if (!n && b?.life) { RCard.star(x, X + 2 * gap, y, r, 1, col); return 4 * gap + 2 * r; } for (let i = 1; i <= 5; i++) RCard.star(x, X + (i - 1) * gap, y, r, n >= i ? 1 : n >= i - .5 ? .5 : 0, col); return 4 * gap + 2 * r; },
   async coverIn(x, b, X, Y, W, H, valign = 'bottom') { const im = await Studio.coverImg(b); let w = W, hh = H;
     if (im && im.width && im.height) { const r = im.width / im.height; if (W / H > r) w = H * r; else hh = W / r; }
     else { w = Math.min(W, H * .68); hh = w / .68; if (hh > H) { hh = H; w = H * .68; } }
@@ -13068,14 +13069,14 @@ const Recap = {
   /* 베스트·추천 한 장 (1~3권) */
   async picksPage(title, items) { const [c, x] = this.can(), W = this.W, M = this.M; this.head(x, title); const n = items.length, rank = this.S().rank;
     if (n === 1) { const [{ b, reason }] = items; const r = await this.coverIn(x, b, W / 2 - 220, 240, 440, 560, 'top'); let y = r.y + r.h + 80;
-      const TL = RCard.lines(x, b.title || '', W - 2 * M, 700, 50).slice(0, 2); y += RCard.put(x, TL, W / 2, y, 50, 700, '#1a1a1a', 'center', 1.3) - 50 * 1.3 + 50;
-      RCard.put(x, [b.author || ''], W / 2, y, 34, 400, '#555', 'center', 1); y += 60; const rt = this.ri(b); if (rt) { this.stars(x, rt, W / 2 - 112, y, 22, 56); y += 70; } else y += 10;
+      const TL = RCard.lines(x, b.title || '', W - 2 * M, 700, 50).slice(0, 2); y += RCard.put(x, TL, W / 2, y, 50, 700, '#1a1a1a', 'center', 1.3) - 50 * 1.3 + 62;
+      RCard.put(x, [b.author || ''], W / 2, y, 34, 400, '#555', 'center', 1); y += 74; const rt = this.ri(b); if (rt || b.life) { this.stars(x, rt, W / 2 - 112, y, 22, 56, b); y += 92; } else y += 20;
       const RL = RCard.lines(x, reason || '', W - 2 * M - 40, 400, 36); const fit = Math.max(1, Math.floor((1290 - y) / (36 * 1.55))); RCard.put(x, RL.slice(0, fit), W / 2, y, 36, 400, '#333', 'center', 1.55); return c; }
     const top = 240, bot = 1290, sh = (bot - top) / n; const cw = n === 2 ? 300 : 230;
     for (let i = 0; i < n; i++) { const { b, reason } = items[i]; const y0 = top + sh * i; if (i) this.hline(x, y0, M, W - M, 1.5);
       const ch = sh - 70; await this.coverIn(x, b, M, y0 + 35, cw, ch, 'mid'); const tx = M + cw + 50, tw = W - M - tx; let y = y0 + 35 + 44;
       if (rank) { RCard.put(x, [`${i + 1}위`], tx, y, 44, 700, '#1a1a1a', 'left', 1); }
-      const rt = this.ri(b); if (rt) this.stars(x, rt, tx + (rank ? 110 : 22), y - 15, 20, 48); if (rank || rt) y += 66;
+      const rt = this.ri(b); if (rt || b.life) this.stars(x, rt, tx + (rank ? 110 : 22), y - 15, 20, 48, b); if (rank || rt || b.life) y += 66;
       const TL = RCard.lines(x, b.title || '', tw, 700, 40).slice(0, 2); y += RCard.put(x, TL, tx, y, 40, 700, '#1a1a1a', 'left', 1.3) - 40 * 1.3 + 46;
       if (b.author) { RCard.put(x, RCard.lines(x, b.author, tw, 400, 30).slice(0, 1), tx, y, 30, 400, '#666', 'left', 1); y += 58; }
       const fsz = n === 3 ? 32 : 34; const RL = RCard.lines(x, reason || '', tw, 400, fsz); const fit = Math.max(0, Math.floor((y0 + sh - 30 - y + fsz) / (fsz * 1.55))); RCard.put(x, RL.slice(0, fit), tx, y, fsz, 400, '#333', 'left', 1.55); }
@@ -13083,7 +13084,7 @@ const Recap = {
   async listPages(bs) { const out = [], W = this.W, M = this.M, cols = 4, rows = 3, cellW = (W - 2 * M) / cols, top = 250, rowH = 345, cvW = cellW - 44, cvH = 262;
     for (let p = 0; p < bs.length; p += 12) { const [c, x] = this.can(); this.head(x, this.t('list') + (bs.length > 12 ? ` ${p / 12 + 1}` : ''));
       const page = bs.slice(p, p + 12); for (let i = 0; i < page.length; i++) { const b = page[i], col = i % cols, row = Math.floor(i / cols); const X = M + col * cellW + 22, Y = top + row * rowH;
-        await this.coverIn(x, b, X, Y, cvW, cvH, 'bottom'); const rt = this.ri(b); if (rt) this.stars(x, rt, X + cvW / 2 - 2 * 30, Y + cvH + 36, 13, 30); }
+        await this.coverIn(x, b, X, Y, cvW, cvH, 'bottom'); const rt = this.ri(b); if (rt || b.life) this.stars(x, rt, X + cvW / 2 - 2 * 30, Y + cvH + 36, 13, 30, b); }
       out.push(c); }
     return out; },
   /* ── 연간 ── */
@@ -13103,7 +13104,7 @@ const Recap = {
       if (on('best') && items.length) out.push({ k: 'best', label: '베스트', c: await this.picksPage(this.t('best'), items.slice(0, 3)) });
       if (on('list') && bs.length) (await this.listPages(this.sorted(bs))).forEach((c, i, a) => out.push({ k: 'list', label: '읽은책' + (a.length > 1 ? i + 1 : ''), c })); }
     else { if (on('cover')) out.push({ k: 'cover', label: '표지', c: this.yCover(bs) }); if (on('months') && bs.length) out.push({ k: 'months', label: '월별', c: this.months(bs) }); if (on('stats') && bs.length) out.push({ k: 'stats', label: '통계', c: this.stats(bs, this.t('stats')) });
-      if (on('recs')) for (let i = 0; i < items.length; i += 3) out.push({ k: 'recs', label: '추천' + (items.length > 3 ? i / 3 + 1 : ''), c: await this.picksPage(this.t('recs'), items.slice(i, i + 3)) }); }
+      /* 12/31: 올해의 추천 도서는 한 장에 한 권 */ if (on('recs')) for (let i = 0; i < items.length; i++) out.push({ k: 'recs', label: '추천' + (items.length > 1 ? i + 1 : ''), c: await this.picksPage(this.t('recs'), [items[i]]) }); }
     return out; },
   fileName(i, pg) { const k = this.key(); const nm = this.S().mode === 'y' ? `${k}_연간결산` : `${k.replace('-', '.')}_월간결산`; return `${String(i + 1).padStart(2, '0')}_${nm}_${pg.label}.png`; },
 
@@ -13121,7 +13122,7 @@ const Recap = {
     const pageBox = h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } }, PG.map(([k, l]) => h('label', { class: 'chip click' + (p.off.includes(k) ? '' : ' on') }, h('input', { type: 'checkbox', checked: !p.off.includes(k), style: { margin: '0 4px 0 0' }, onchange: e => { p.off = e.target.checked ? p.off.filter(x => x !== k) : [...p.off, k]; e.target.parentElement.classList.toggle('on', e.target.checked); save(); kick(); } }), l)));
     // 고르기 (월간 1~3권 · 연간 제한 없음)
     const max = Y ? 999 : 3; const pickBox = h('div', { class: 'stack', style: { gap: '6px' } }); const sumEl = h('summary');
-    const drawPicks = () => { sumEl.textContent = Y ? `📚 올해의 추천 도서 (${p.picks.length}권 · 한 장에 3권)` : `🏆 이달의 베스트 (${p.picks.length}/3)`; const items = this.pickItems(); let q = ''; const found = h('div', { class: 'row', style: { gap: '4px', flexWrap: 'wrap' } });
+    const drawPicks = () => { sumEl.textContent = Y ? `📚 올해의 추천 도서 (${p.picks.length}권 · 한 장에 1권)` : `🏆 이달의 베스트 (${p.picks.length}/3)`; const items = this.pickItems(); let q = ''; const found = h('div', { class: 'row', style: { gap: '4px', flexWrap: 'wrap' } });
       const showFound = () => { const cand = bs.filter(b => !p.picks.some(x => x.id === b.id) && (!q || (b.title + ' ' + (b.author || '')).toLowerCase().includes(q))).sort((a, b) => this.ri(b) - this.ri(a) || (b.life ? 1 : 0) - (a.life ? 1 : 0)).slice(0, Y ? 40 : 60);
         found.replaceChildren(...cand.map(b => h('span', { class: 'chip click', onclick: () => { if (p.picks.length >= max) return toast(`이달의 베스트는 ${max}권까지예요`); p.picks.push({ id: b.id, reason: '' }); save(); drawPicks(); kick(); } }, (b.life ? '💙 ' : '') + b.title + (this.ri(b) ? ` · ${this.ri(b).toFixed(1)}` : ''))), cand.length ? null : h('span', { class: 'tiny muted' }, '고를 책이 없어요')); };
       pickBox.replaceChildren(
@@ -13153,7 +13154,7 @@ const Recap = {
           h('details', { class: 'rc-det' }, h('summary', null, '✏️ 문구 · 표시'), h('label', { class: 'row small mb' }, h('input', { type: 'checkbox', checked: !!s.rank, onchange: e => { s.rank = e.target.checked; save(); kick(); } }), '베스트·추천에 1위·2위 순위 넣기'), txtBox))));
     setTimeout(draw, 30); }
 };
-HELP.push(['✨ 인스타 독서결산', ['독서 › 독서 결산 › 「✨ 인스타 결산」', '월간: 표지 · 독서 통계 · 이달의 베스트(1~3권) · 이달에 읽은 책(12권씩)', '연간: 표지 · 월별 독서 기록 · 독서 통계 · 올해의 추천 도서(3권씩, 권수 제한 없음)', '완독일 기준으로 자동 집계 · 별점 없는 책은 평균에서 빠지고 별도 표시 안 해요', '고른 책·이유·정렬·문구는 저장돼요 · 장별 PNG · 전체 ZIP']]);
+HELP.push(['✨ 인스타 독서결산', ['독서 › 독서 결산 › 「✨ 인스타 결산」', '월간: 표지 · 독서 통계 · 이달의 베스트(1~3권) · 이달에 읽은 책(12권씩)', '연간: 표지 · 월별 독서 기록 · 독서 통계 · 올해의 추천 도서(한 장에 1권, 권수 제한 없음)', '완독일 기준으로 자동 집계 · 별점 없는 책은 평균에서 빠지고 별도 표시 안 해요', '고른 책·이유·정렬·문구는 저장돼요 · 장별 PNG · 전체 ZIP']]);
 
 /* 🧹 책장 정리 메뉴 (12/28): 예스24 정리 하나로 합침 · 여러 권 선택 중이면 선택한 책이 대상 */
 Reading.tidyCount = () => { try { return Reading.genreTodo().length + D.books.filter(b => b.author && cleanAuthor(b.author).author !== (b.author || '').trim()).length + D.books.filter(Reading.NEED.noauthor).length; } catch { return 0; } };
